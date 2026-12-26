@@ -1,0 +1,182 @@
+'use strict';
+/* متجر SH7NA – واجهة العميل */
+const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{}))};
+const savePrefs=()=>store.set('sh7na.prefs',S.prefs);
+function theme(t){S.prefs.th=t;const r=document.documentElement;t==='system'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',t);savePrefs()}
+const app=()=>$('#app');
+const storeName=()=>esc(S.cat?.settings?.store?.name||'شحنة');
+const logo=()=>esc(S.cat?.settings?.store?.logo_url||'/assets/logo.png');
+
+/* رسومات الباقات الأصلية */
+const UCT='/assets/uc.webp',UCP='/assets/uc-stack.webp';
+const ICN=q=>q<=60?0:q<=325?1:q<=660?2:q<=1800?3:q<=3850?4:5;
+function ucA(p,k=1){if(p.image_url)return`<div class="ua" style="height:${80*k}px"><img src="${esc(p.image_url)}" alt="" loading="lazy" style="max-height:${76*k}px;max-width:100%"></div>`;
+  const T=UCT,Q=UCP,L=[[[T,50,50,2,0,1]],[[T,64,50,2,0,1]],[[T,48,34,4,-8,1],[T,48,66,2,8,2]],[[T,40,22,6,-10,1],[T,40,78,6,10,1],[T,54,50,0,0,2]],[[Q,84,50,0,0,1]],[[Q,92,50,2,0,1],[T,38,16,0,-10,2],[T,38,84,0,10,2]]][ICN(p.uc)];
+  const H=Math.max(...L.map(x=>x[3]+x[1]*(x[0]===Q?.82:.87)))*k+4;
+  return`<div class="ua" style="height:${H}px;position:relative;width:100%;margin-bottom:2px">${L.map(x=>`<span style="position:absolute;display:block;left:${x[2]}%;bottom:${x[3]*k}px;width:${x[1]*k}px;transform:translateX(-50%) rotate(${x[4]}deg);z-index:${x[5]}"><img src="${x[0]}" alt="" style="display:block;width:100%;height:auto"></span>`).join('')}</div>`}
+
+const HERO=`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020A3A"/><stop offset=".55" stop-color="#0636E8"/><stop offset="1" stop-color="#4D86FF"/></linearGradient><radialGradient id="sn"><stop offset="0" stop-color="#CFE0FF"/><stop offset="1" stop-color="#4D86FF" stop-opacity="0"/></radialGradient></defs><rect width="400" height="250" fill="url(#sk)"/><circle cx="290" cy="185" r="75" fill="url(#sn)"/>${[[40,30],[90,60],[150,22],[210,48],[260,20],[330,52],[372,28],[60,100],[20,70]].map((p,i)=>`<circle class="tw" style="animation-delay:${i*.35}s" cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#fff"/>`).join('')}<g class="cl" style="animation-duration:26s"><ellipse cx="70" cy="105" rx="42" ry="9" fill="#fff" opacity=".14"/><ellipse cx="100" cy="98" rx="28" ry="8" fill="#fff" opacity=".14"/></g><g class="cl" style="animation-duration:38s;animation-delay:-14s"><ellipse cx="280" cy="70" rx="46" ry="9" fill="#fff" opacity=".1"/></g><polygon points="0,205 60,155 110,195 170,140 240,200 300,165 360,205 400,175 400,250 0,250" fill="#0A1A8C" opacity=".85"/><polygon points="0,228 70,190 130,224 200,185 280,228 340,200 400,228 400,250 0,250" fill="#030B3D"/><g transform="translate(100 52)"><g class="dr"><path d="M-40 28C-40-14 40-14 40 28Z" fill="#fff"/><path d="M-14 28C-12-9 12-9 14 28Z" fill="#FFD817"/><path d="M-40 28C-40-4-26-10-20-9-30 2-32 14-30 28Z" fill="#0038FF"/><path d="M40 28C40-4 26-10 20-9 30 2 32 14 30 28Z" fill="#0038FF"/><path d="M-40 28 -8 78M-14 28-4 78M14 28 4 78M40 28 8 78" stroke="#ffffffcc" stroke-width="1"/><rect x="-12" y="78" width="24" height="20" rx="3" fill="#FFD817" stroke="#0A1235" stroke-width="1.5"/><path d="M-12 88h24M0 78v20" stroke="#0A1235" stroke-width="1.5"/></g></g><g transform="translate(318 100)"><circle r="30" fill="none" stroke="#8DB2FF" stroke-width="2" stroke-dasharray="10 8" class="rot"/><circle r="16" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/><path d="M0-42v15M0 27v15M-42 0h15M27 0h15" stroke="#8DB2FF" stroke-width="2.6" stroke-linecap="round"/><circle r="3.2" fill="#8DB2FF" class="pl"/></g>${[[205,150,0],[350,196,.8],[45,182,1.5]].map(c=>`<g transform="translate(${c[0]} ${c[1]})"><g class="cn" style="animation-delay:${c[2]}s"><circle r="12" fill="#FFD817" stroke="#B8920A" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0A1235" font-family="Tajawal,sans-serif">UC</text></g></g>`).join('')}</svg>`;
+
+/* ---------- التنقل ---------- */
+const TITLES={'':'شحن شدات ببجي موبايل UC',packages:'باقات PUBG UC',package:'تفاصيل الباقة',order:'إدخال Player ID',review:'مراجعة الطلب',pay:'الدفع',result:'نتيجة الدفع',track:'متابعة الطلب',orders:'طلباتي',login:'تسجيل الدخول',signup:'إنشاء حساب',forgot:'استعادة كلمة المرور',reset:'كلمة مرور جديدة',profile:'حسابي',settings:'الإعدادات',notifications:'الإشعارات',support:'الدعم والتواصل',help:'مركز المساعدة',privacy:'سياسة الخصوصية',terms:'الشروط والأحكام'};
+const PRIVATE=['order','review','pay','result','track','orders','profile','settings','notifications'];
+let NAV=0,POLL=0,depth=0;
+const route=()=>location.pathname.split('/').filter(Boolean);
+function go(path,replace){if(path!==location.pathname){history[replace?'replaceState':'pushState']({},'',path);if(!replace)depth++}render()}
+const back=fallback=>depth>0?(depth--,history.back()):go(fallback,true);
+const head=(t,fb='/')=>`<div class="row" style="margin-bottom:6px"><button class="lk" data-a="back" data-x="${fb}">${I('back',18)}رجوع</button><h2>${t}</h2></div>`;
+const link=(to,label,cls='btn g')=>`<a class="${cls}" href="${to}" data-link>${label}</a>`;
+const tip=t=>`<div class="tip">${I('info',16,'var(--ic)')} ${t}</div>`;
+const jp=k=>{const N=['الطلب','الدفع','الحالة','النجاح'];return`<div class="jp"><div class="sg">${N.map((x,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="lb">${N.map((x,i)=>`<span class="${i===k?'on':''}">${x}</span>`).join('')}</div></div>`};
+const loading=`<div style="padding-top:90px;text-align:center"><div class="spin"></div></div>`;
+const problem=m=>`<div class="ne"><div class="ci">${I('alert',44,'var(--mu)')}</div><h3>${esc(m)}</h3><button class="btn g" data-a="reload">إعادة المحاولة</button>${link('/','العودة للرئيسية','btn o')}</div>`;
+
+async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}return S.cat}
+const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
+
+async function render(){
+  const n=++NAV;clearTimeout(POLL);const [page='',arg]=route();
+  document.querySelectorAll('.sheet').forEach(e=>e.remove());
+  document.documentElement.classList.remove('dn');
+  document.title=(TITLES[page]||'الصفحة غير موجودة')+' | SH7NA – '+(S.cat?.settings?.store?.name||'شحنة');
+  nav(page);
+  if(PRIVATE.includes(page)&&!SESSION){sessionStorage.setItem('sh7na.next',location.pathname);return go('/login',true)}
+  const view=VIEWS[page];
+  if(!view)return paint(n,head('الصفحة غير موجودة')+`<div class="ne"><h3>الرابط غير صحيح</h3>${link('/','العودة للرئيسية')}</div>`);
+  const slow=setTimeout(()=>{if(n===NAV)app().innerHTML=loading},180);
+  try{if(!['privacy','terms'].includes(page))await catalog(page===''||page==='packages');paint(n,await view(arg,n))}
+  catch(e){if(e.code==='UNAUTHORIZED'){sessionStorage.setItem('sh7na.next',location.pathname);go('/login',true)}else paint(n,head(TITLES[page]||'')+problem(e instanceof ApiError?e.message:'تعذر تحميل الصفحة.'))}
+  finally{clearTimeout(slow)}
+}
+function paint(n,html){if(n!==NAV||html===null)return;const y=scrollY,key=location.pathname,same=paint.k===key;paint.k=key;app().classList.toggle('na',same);app().innerHTML=html;scrollTo(0,same?y:0)}
+
+const TB=[['/','home','الرئيسية'],['/orders','list','طلباتي'],['/profile','user','حسابي']];
+function nav(page){const el=$('#nv'),i=page===''||page==='packages'?0:page==='orders'?1:page==='profile'?2:-1;
+  if(i<0){el.className='';return}
+  if(!el.firstChild)el.innerHTML=`<nav class="nb" aria-label="التنقل"><i class="ind"></i>${TB.map(t=>`<a href="${t[0]}" data-link><span class="ic">${I(t[1],24)}</span><em>${t[2]}</em></a>`).join('')}</nav>`;
+  el.className='show';el.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('on',j===i));el.querySelector('.ind').style.transform=`translateX(${-i*100}%)`}
+
+/* ---------- الرئيسية والباقات ---------- */
+const grid=()=>S.cat.products.length?`<div class="grid">${S.cat.products.map((p,i)=>`<a class="pk" href="/package/${p.id}" data-link style="animation-delay:${i*50}ms">${ucA(p)}<b>${p.uc}</b><span style="color:var(--mu);font-size:13px">UC</span><div class="pr">${E(p.price)}</div></a>`).join('')}</div>`:tip('لا توجد باقات متاحة حاليًا.');
+const payLine=()=>{const m=S.cat.methods;return m.vodafone_cash&&m.sha7nawy?'فودافون كاش أو Sha7nawy Gate':m.sha7nawy?'Sha7nawy Gate':m.vodafone_cash?'فودافون كاش':'الدفع غير متاح حاليًا'};
+const footer=()=>`<footer class="ftr">${link('/support','الدعم والتواصل','lk')}${link('/help','المساعدة','lk')}${link('/privacy','سياسة الخصوصية','lk')}${link('/terms','الشروط والأحكام','lk')}<p>SH7NA – ${storeName()}</p></footer>`;
+const VIEWS={
+'':async()=>{const u=(S.nl||[]).filter(x=>!x.read).length,a=S.cat.settings.site?.announcement;
+  return`<div class="hz"><div class="hs">${HERO}</div><div class="hf"></div><div class="ht row sp"><div class="row"><img class="hlogo" src="${logo()}" alt="SH7NA"><div><p style="color:#ffffffcc">${SESSION?'مرحبًا':'SH7NA'}</p><h2 style="color:#fff">${SESSION?esc(S.me?.name||''):storeName()}</h2></div></div>${SESSION?`<a class="bell" href="/notifications" data-link aria-label="الإشعارات">${I('bell',22,'#fff')}${u?`<i class="dot">${u}</i>`:''}</a>`:link('/login','دخول','pill')}</div><div class="hb"><span class="chip">${I('check',14,'var(--oa)')} شحن بالـ ID</span><h1>ببجي موبايل</h1><p>اشحن UC · ${payLine()}</p></div></div>
+  ${a?`<div class="warn">${I('bell',16,'#FFB020')} ${esc(a)}</div>`:''}${tip('لا نطلب كلمة مرور حسابك أبدًا، الشحن بالـ ID فقط.')}<h3 class="sh">اختر باقة UC</h3>${grid()}
+  <div class="cd row">${I('shield',24,'var(--ic)')}<div><h3>الشحن يدوي بعد تأكيد الدفع</h3><p>ننفذ الشحن بعد التأكد من وصول المبلغ، وتتابع الحالة من «طلباتي».</p></div></div>${footer()}`},
+packages:async()=>head('باقات PUBG UC')+grid()+footer(),
+package:async id=>{const p=product(id);if(!p)return head('تفاصيل الباقة')+problem('هذه الباقة غير متاحة.');
+  return head('تفاصيل الباقة','/')+jp(0)+`<div class="cd" style="text-align:center;padding:22px 16px">${ucA(p,1.4)}<div style="font:900 46px Tajawal;margin-top:12px;line-height:1.1">${p.uc}</div><div style="color:var(--mu);font-weight:800">UC · ببجي موبايل</div><p style="margin-top:14px">السعر النهائي</p><div class="yp" style="font-size:30px">${E(p.price)}</div></div><div class="cd">${rows([['الباقة',esc(p.name)],['طريقة الدفع',payLine()],['التسليم','شحن يدوي بعد تأكيد الدفع']])}</div>${link('/order/'+p.id,'متابعة الشراء')}`},
+order:async id=>{const p=product(id);if(!p)return head('إدخال Player ID')+problem('هذه الباقة غير متاحة.');
+  if(S.pkg!==p.id){S.pkg=p.id;S.key=uuid()}const v=S.pid||S.prefs.ids;S.pid=v;
+  return head('بيانات الحساب','/package/'+p.id)+jp(0)+`<div class="cd row">${I('pubg',26,'var(--ic)')}<div><b>${p.uc} UC</b><p>${E(p.price)}</p></div></div><form data-f="pid"><label class="fl2" for="pid">Player ID</label><input id="pid" name="pid" class="big" value="${esc(v)}" placeholder="5123456789" inputmode="numeric" autocomplete="off" minlength="8" maxlength="12" pattern="[0-9]{8,12}" required data-digits><label class="row" style="margin-top:12px"><input type="checkbox" name="save" style="width:auto;margin:0" checked> احفظ الـ ID للمرة القادمة</label><div class="warn">${I('alert',16,'#FFB020')} تأكد من الـ Player ID. الشحن المُرسل لحساب خاطئ لا يمكن نقله.</div>${tip('<b>أين أجد ID اللاعب؟</b><br>افتح اللعبة، اضغط على صورتك الشخصية، ثم انسخ رقم ID الظاهر تحت اسمك.')}<button class="btn g">متابعة للمراجعة</button></form>`},
+review:async()=>{const p=product(S.pkg);if(!p||!S.pid){go('/',true);return null}
+  return head('مراجعة الطلب','/order/'+p.id)+jp(0)+`<div class="cd">${rows([['اللعبة','ببجي موبايل'],['الباقة',esc(p.name)],['كمية UC',p.uc+' UC'],['Player ID',esc(S.pid)],['السعر النهائي',`<span class="yp">${E(p.price)}</span>`]])}</div><form data-f="create"><label class="row" style="margin-top:12px"><input type="checkbox" style="width:auto;margin:0" required> أؤكد أن الـ ID صحيح ولا يمكن استرداد شحن أُرسل لحساب خاطئ</label><button class="btn g">تأكيد الطلب والانتقال للدفع</button></form>${link('/order/'+p.id,'تعديل البيانات','btn o')}`},
+pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
+  if(!['pending','failed'].includes(o.payment_status)||o.order_state!=='active'){go('/result/'+o.order_no,true);return null}
+  const m=S.cat.methods,v=S.cat.settings.vodafone||{};
+  let h=head('الدفع','/orders')+jp(1)+`<div class="cd">${rows([['رقم الطلب',o.order_no],['الباقة',o.uc+' UC'],['المبلغ المطلوب',`<span class="yp">${E(o.price)}</span>`]])}</div>`;
+  if(o.payment_status==='failed')h+=`<div class="warn">${I('alert',16,'#FFB020')} لم يتم تأكيد محاولة الدفع السابقة. راجع البيانات وأعد المحاولة.</div>`;
+  if(m.sha7nawy)h+=`<button class="btn g" data-a="gateway" data-x="${o.order_no}">${I('card',18)} الدفع عبر Sha7nawy Gate</button>`;
+  if(m.vodafone_cash)h+=`<h3 class="sh">فودافون كاش</h3><div class="vcd"><div class="vh"><img src="/assets/vodafone.jpg" alt="Vodafone Cash"></div><div class="vb"><div class="vr"><div><small>رقم محفظة المتجر</small><b>${esc(v.wallet)}</b></div><button class="cp" data-a="copy" data-x="${esc(v.wallet)}">${I('copy',15,'#fff')} نسخ الرقم</button></div>${v.owner?`<div class="vr"><div><small>اسم صاحب المحفظة</small><b class="ar">${esc(v.owner)}</b></div></div>`:''}<div class="vr am"><div><small>المبلغ المطلوب تحويله بالضبط</small><b>${Number(o.price).toFixed(2)} ج.م</b></div><button class="cp" data-a="copy" data-x="${Number(o.price).toFixed(2)}">${I('copy',15,'#fff')} نسخ المبلغ</button></div></div></div><div class="cd"><ol class="ins"><li>افتح «أنا فودافون»، اختر «تحويل الأموال»، وأدخل الرقم والمبلغ بالضبط.</li><li>أدخل الرقم السري داخل تطبيق فودافون الرسمي فقط.</li><li>بعد نجاح التحويل أدخل بياناته هنا.</li></ol></div><form data-f="vodafone" data-x="${o.order_no}"><label class="fl2" for="ph">رقم المحفظة التي حوّلت منها</label><input id="ph" name="sender_phone" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" required data-digits class="ltr"><label class="fl2" for="am">المبلغ الذي حوّلته (ج.م)</label><input id="am" name="amount" inputmode="decimal" required class="ltr" placeholder="${Number(o.price).toFixed(2)}"><label class="fl2" for="rf">مرجع التحويل (إن توفر)</label><input id="rf" name="ref" class="ltr" autocomplete="off" maxlength="30"><div class="warn">${I('shield',16,'#FFB020')} لن نطلب منك الرقم السري أو OTP أبدًا. إرسال البيانات لا يعني وصول المبلغ، فنتحقق منه قبل الشحن.</div><button class="btn g">إرسال بيانات الدفع</button></form>`;
+  if(!m.sha7nawy&&!m.vodafone_cash)h+=`<div class="warn">${I('alert',16,'#FFB020')} الدفع غير متاح حاليًا. طلبك محفوظ ويمكنك الدفع لاحقًا من «طلباتي».</div>`;
+  return h+link('/orders','إكمال لاحقًا','btn o')+`<button class="btn o danger" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`},
+/* صفحة النتيجة/المتابعة: تعرض ما في قاعدة البيانات فقط، ولا تعتبر العودة من البوابة دليلًا على الدفع */
+result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no));if(n!==NAV)return null;
+  if(!['shipped','cancelled','rejected'].includes(o.status))POLL=setTimeout(()=>{if(n===NAV&&!$('.sheet'))render()},8000);
+  if(o.status==='shipped')return success(o);
+  const T={awaiting_payment:[o.payment_status==='failed'?'لم يتم تأكيد الدفع':'في انتظار الدفع',o.payment_status==='failed'?'يمكنك إعادة المحاولة من الزر بالأسفل.':o.payment_method==='sha7nawy'?'ننتظر إشعار التأكيد من البوابة. العودة من صفحة الدفع لا تعني أن الدفع تم.':'لم يصلنا دفع لهذا الطلب بعد.'],
+    review:['قيد المراجعة','نتحقق من طلبك. لا تحوّل المبلغ مرة أخرى.'],paid:['تم تأكيد الدفع','طلبك في قائمة الشحن. لم يتم الشحن بعد.'],preparing:['جارٍ تجهيز الشحن','نجهّز شحن UC إلى حسابك.'],cancelled:['تم إلغاء الطلب',''],rejected:['الطلب مرفوض','تواصل مع الدعم برقم الطلب.']}[o.status];
+  const col=STATUS[o.status][1],bad=['cancelled','rejected'].includes(o.status);
+  return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p></div>${details(o)}
+  ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع'):''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
+track:async()=>head('متابعة الطلب')+`<form data-f="track"><label class="fl2" for="on">رقم الطلب</label><input id="on" name="order_no" class="ltr" placeholder="SH7NA-100001" required><button class="btn g">عرض الحالة</button></form>${link('/orders','كل طلباتي','btn o')}`,
+orders:async()=>{const l=await api('orders');return head('طلباتي')+(l.length?l.map(o=>`<a class="cd row sp" href="/result/${o.order_no}" data-link><div><h3>${esc(o.product_name)}</h3><p><span class="yp">${E(o.price)}</span></p><p style="font-size:12px">${o.order_no} · ${D(o.created_at)}</p></div>${badge(o.status)}</a>`).join(''):`<div class="cd" style="text-align:center">${I('list',36,'var(--mu)')}<p style="margin-top:8px">لا توجد طلبات بعد. اشحن لعبتك الأولى!</p>${link('/','عرض الباقات')}</div>`)+link('/track','متابعة طلب برقمه','btn o')},
+notifications:async()=>{S.nl=await api('notifications');const L=S.nl;if(L.some(x=>!x.read))api('notifications/read',{}).catch(()=>{});
+  const K={paid:['ok','check'],shipped:['ok','check'],cancelled:['err','x'],problem:['err','alert'],created:['wait','clock'],preparing:['info','clock'],support:['info','help']};
+  return head('الإشعارات')+(L.length?L.map(x=>{const k=K[x.type]||['info','bell'];return`<${x.order_no?`a href="/result/${x.order_no}" data-link`:'div'} class="nc k-${k[0]} ${x.read?'rd':''}"><div class="ni">${I(k[1],22,'var(--c)')}</div><div class="nb2"><h4>${esc(x.title)}</h4><p class="b">${esc(x.body)}</p><div class="nf"><span>${D(x.created_at)}</span></div></div></${x.order_no?'a':'div'}>`}).join(''):`<div class="ne"><div class="ci">${I('bell',44,'var(--mu)')}</div><h3>لا توجد إشعارات بعد</h3></div>`)},
+
+/* ---------- الحساب ---------- */
+login:async()=>SESSION?(go('/profile',true),null):auth('أهلًا بعودتك','سجّل الدخول لمتابعة طلباتك',`<form data-f="login"><input name="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email" required aria-label="البريد الإلكتروني"><input name="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" required aria-label="كلمة المرور"><div style="text-align:left">${link('/forgot','نسيت كلمة المرور؟','lk')}</div><button class="btn g">تسجيل الدخول</button></form>${link('/signup','إنشاء حساب جديد','btn o')}`),
+signup:async()=>auth('أنشئ حسابك','دقيقة واحدة وتبدأ الشحن',`<form data-f="signup"><input name="name" placeholder="الاسم" maxlength="60" required aria-label="الاسم"><input name="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email" required aria-label="البريد الإلكتروني"><input name="password" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password" minlength="8" required aria-label="كلمة المرور"><button class="btn g">إنشاء الحساب</button></form>${link('/login','عندي حساب بالفعل','btn o')}${tip('هذه كلمة مرور المتجر. لا تستخدم كلمة مرور حساب ببجي، ولن نطلبها أبدًا.')}`),
+forgot:async()=>auth('استعادة كلمة المرور','اكتب بريدك وسنرسل لك رابط إعادة التعيين',`<form data-f="forgot"><input name="email" type="email" placeholder="البريد الإلكتروني" required aria-label="البريد الإلكتروني"><button class="btn g">أرسل الرابط</button></form>${link('/login','العودة لتسجيل الدخول','btn o')}`),
+reset:async()=>SESSION?auth('كلمة مرور جديدة','اختر كلمة مرور من 8 أحرف على الأقل',`<form data-f="reset"><input name="password" type="password" minlength="8" autocomplete="new-password" required aria-label="كلمة المرور الجديدة"><button class="btn g">حفظ</button></form>`):(go('/forgot',true),null),
+profile:async()=>{S.me=await api('me');return head('حسابي')+`<div class="cd row"><div class="logo" style="width:54px;height:54px;background:var(--s2)">${I('user',26)}</div><div><h3>${esc(S.me.name)}</h3><p>${esc(SESSION.email)}</p></div></div><div class="cd" style="padding:4px 16px">${mr('list','طلباتي','/orders')}${mr('gear','الإعدادات','/settings')}${mr('help','الدعم والتواصل','/support')}${mr('info','مركز المساعدة','/help')}${mr('shield','سياسة الخصوصية','/privacy')}${mr('doc','الشروط والأحكام','/terms')}${S.me.is_admin?`<a class="mr" href="/admin">${I('lock',22,'var(--ic)')}<span style="flex:1">لوحة الإدارة</span>${I('fwd',18)}</a>`:''}</div><h3 class="sh">المظهر</h3><div class="row" style="margin-top:10px">${[['light','sun','عادي'],['dark','moon','داكن'],['system','phone','الجهاز']].map(t=>`<button class="opt themeb ${S.prefs.th===t[0]?'on':''}" data-a="theme" data-x="${t[0]}">${I(t[1],18)} ${t[2]}</button>`).join('')}</div><button class="btn o danger" data-a="logout">${I('out',18)} تسجيل الخروج</button>`},
+settings:async()=>{S.me=S.me||await api('me');const sw=(k,l,ic)=>`<button class="mr mrb" data-a="toggle" data-x="${k}" role="switch" aria-checked="${S.prefs[k]}">${I(ic,22,'var(--ic)')}<span style="flex:1">${l}</span><span class="sw ${S.prefs[k]?'on':''}"></span></button>`;
+  return head('الإعدادات','/profile')+`<h3 class="sh">الملف الشخصي</h3><form data-f="profile"><label class="fl2" for="nm">الاسم</label><input id="nm" name="name" value="${esc(S.me.name)}" maxlength="60" required><button class="btn o">حفظ الاسم</button></form><h3 class="sh">التفضيلات</h3><div class="cd" style="padding:4px 16px">${sw('snd','المؤثرات الصوتية','vol')}${'Notification' in window?sw('nt','إشعارات المتصفح أثناء فتح الموقع','bell'):''}</div>${'onbeforeinstallprompt' in window?`<button class="btn o" data-a="install">${I('phone',18)} تثبيت التطبيق على الهاتف</button>`:tip('على iPhone: من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».')}<h3 class="sh">المنطقة</h3><div class="cd">${rows([['الدولة','مصر'],['العملة','جنيه مصري (EGP)']])}</div><h3 class="sh">الأمان</h3><form data-f="reset"><label class="fl2" for="np">كلمة مرور جديدة</label><input id="np" name="password" type="password" minlength="8" autocomplete="new-password" required><button class="btn o">تغيير كلمة المرور</button></form><button class="btn o danger" data-a="delete">${I('trash',18)} حذف الحساب</button>`},
+
+/* ---------- الدعم ---------- */
+support:async()=>{const s=S.cat.settings.support||{},q=new URLSearchParams(location.search).get('order')||'';
+  const contacts=[s.phone&&`<a class="mr" href="tel:${esc(s.phone)}">${I('phone',22,'var(--ic)')}<span style="flex:1">${esc(s.phone)}</span></a>`,s.whatsapp&&`<a class="mr" href="https://wa.me/${esc(String(s.whatsapp).replace(/\D/g,''))}" target="_blank" rel="noopener">${I('help',22,'var(--ic)')}<span style="flex:1">واتساب</span></a>`,s.email&&`<a class="mr" href="mailto:${esc(s.email)}">${I('doc',22,'var(--ic)')}<span style="flex:1">${esc(s.email)}</span></a>`].filter(Boolean).join('');
+  let form=`${link('/login','سجّل الدخول لإرسال مشكلة')}`,list='';
+  if(SESSION){const [orders,tickets]=await Promise.all([api('orders'),api('tickets')]);
+    form=`<form data-f="ticket"><label class="fl2" for="to">رقم الطلب (اختياري)</label><select id="to" name="order_no"><option value="">بدون طلب محدد</option>${orders.map(o=>`<option value="${o.order_no}" ${o.order_no===q?'selected':''}>${o.order_no} · ${o.uc} UC · ${STATUS[o.status][0]}</option>`).join('')}</select><label class="fl2" for="msg">وصف المشكلة</label><textarea id="msg" name="message" rows="4" minlength="5" maxlength="2000" required></textarea><button class="btn g">إرسال</button></form>`;
+    list=tickets.length?`<h3 class="sh">رسائلك</h3>${tickets.map(t=>`<div class="cd"><div class="row sp"><b>${t.order_no||'استفسار عام'}</b>${t.order_status?badge(t.order_status):''}</div><p style="margin-top:8px">${esc(t.message)}</p>${t.reply?`<div class="tip"><b>رد الدعم:</b> ${esc(t.reply)}</div>`:'<p style="font-size:12px;margin-top:8px">بانتظار الرد</p>'}</div>`).join('')}`:''}
+  return head('الدعم والتواصل')+(contacts?`<div class="cd" style="padding:4px 16px">${contacts}</div>`:'')+form+list+link('/help','الأسئلة الشائعة','btn o')},
+help:async()=>{const F=[['أين أجد الـ ID؟','تجده في الملف الشخصي داخل ببجي موبايل. انسخه والصقه بدل كتابته.'],['أرسلت الشحن إلى ID خاطئ','الشحن المُسلَّم لا يمكن نقله لحساب آخر. راجع الـ ID دائمًا قبل التأكيد.'],['متى يصل الـ UC؟','الشحن يدوي ويتم بعد التأكد من وصول المبلغ. تابع الحالة من «طلباتي».'],['الدفع تم لكن الـ UC لم تصل','راجع حالة الطلب في «طلباتي»، وإن كانت «تم الشحن بنجاح» أعد فتح اللعبة. ولأي مشكلة أرسل رقم الطلب للدعم.'],['هل تطلبون كلمة مرور حسابي؟','لا، أبدًا. الشحن بالـ ID فقط، وأي جهة تطلب كلمة مرورك احتيال.']];return head('مركز المساعدة')+F.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')+link('/support','تواصل مع الدعم')},
+privacy:async()=>head('سياسة الخصوصية')+await legal('privacy'),
+terms:async()=>head('الشروط والأحكام')+await legal('terms')};
+
+async function legal(n){const r=await fetch('/pages/'+n+'.html');if(!r.ok)throw new ApiError('NOT_FOUND','تعذر تحميل الصفحة.');return r.text()}
+const mr=(ic,l,to)=>`<a class="mr" href="${to}" data-link>${I(ic,22,'var(--ic)')}<span style="flex:1">${l}</span>${I('fwd',18)}</a>`;
+const auth=(t,sub,body)=>head(t)+`<div style="padding-top:14px"><img class="al" src="${logo()}" alt="SH7NA"><p style="text-align:center">${sub}</p>${body}</div>`;
+const details=o=>`<div class="cd">${rows([['رقم الطلب',o.order_no],['الباقة',o.uc+' UC'],['Player ID',esc(o.player_id)],['المبلغ',`<span class="yp">${E(o.price)}</span>`],o.payment_method&&['طريقة الدفع',METHOD[o.payment_method]],['حالة الدفع',PAY[o.payment_status]],['حالة الشحن',SHIP[o.shipping_status]],['تاريخ الطلب',D(o.created_at)]])}</div><div class="cd"><h3 style="font-size:14px">سجل الطلب</h3><div class="tl">${o.history.map(h=>`<div class="on"><i>${I('check',13,'var(--oa)')}</i><span>${h.field==='created'?'تم إنشاء الطلب':h.field==='payment_status'?'الدفع: '+PAY[h.new]:h.field==='shipping_status'?'الشحن: '+SHIP[h.new]:'الطلب: '+({active:'نشط',review:'قيد المراجعة',rejected:'مرفوض',cancelled:'ملغي'})[h.new]}<small>${D(h.at)}</small></span></div>`).join('')}</div></div>`;
+
+/* لا تظهر هذه الشاشة إلا بعد أن يؤكد المسؤول الشحن */
+function success(o){document.documentElement.classList.add('dn');const seen=store.get('sh7na.done',[]);
+  if(!seen.includes(o.order_no)){store.set('sh7na.done',[o.order_no,...seen].slice(0,50));playSnd();confetti()}
+  return`<div class="dn2"><div class="dh"><img class="dhi" src="/assets/success-hero.jpg" alt="تم الشحن"><div class="dtop"><img src="${logo()}" alt=""><span>${storeName()}</span></div><div class="dtx"><div class="dck">${I('check',34,'#1A1300')}</div><b class="dti">تم شحن UC بنجاح</b><p class="dsb">اكتمل شحن طلبك إلى حسابك في ببجي موبايل</p></div></div><div class="dbd"><div class="dam"><span class="dq">${o.uc}</span><span class="du">UC</span><img src="${o.uc>=1800?UCP:UCT}" alt="" style="width:${o.uc>=1800?54:46}px"></div><p class="dal">قيمة الشحن</p>${details(o)}<a class="btn g" href="/" data-link>العودة إلى المتجر</a><a class="btn o2" href="/orders" data-link style="text-align:center">طلباتي</a></div></div>`}
+function confetti(){for(let i=0;i<40;i++){const d=document.createElement('div');d.className='cf';d.style.cssText=`left:${Math.random()*100}%;background:${['#5B8CFF','#FFFFFF','#FFD817'][i%3]};animation-delay:${Math.random()*.6}s`;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}
+function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play().catch(()=>{})}
+
+/* ---------- الإشعارات ---------- */
+async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
+  try{const l=await api('notifications'),max=l.length?l[0].id:0;
+    if(S.nl&&max>S.seen)l.filter(x=>x.id>S.seen).reverse().forEach(x=>{toast(x.title,x.body,x.type==='shipped'||x.type==='paid');
+      if(S.prefs.nt&&document.hidden&&Notification.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification(x.title,{body:x.body,icon:'/icons/icon-192.png',lang:'ar',dir:'rtl'}))});
+    const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()}catch(e){}}
+
+/* ---------- الأحداث ---------- */
+const busy=async(btn,fn)=>{if(btn?.disabled)return;if(btn)btn.disabled=true;
+  try{await fn()}catch(e){toast('تعذر التنفيذ',e instanceof ApiError?e.message:'حدث خطأ.')}finally{if(btn)btn.disabled=false}};
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+async function afterLogin(){S.me=await api('me');S.nl=null;S.seen=0;pollNotifications();const n=sessionStorage.getItem('sh7na.next');sessionStorage.removeItem('sh7na.next');go(n&&n.startsWith('/')&&!n.startsWith('//')?n:'/',true)}
+const ACT={
+  back:x=>back(x),reload:()=>{S.cat=null;render()},theme:x=>{theme(x);render()},copy:x=>copy(x),
+  toggle:async k=>{if(k==='nt'&&!S.prefs.nt&&Notification.permission!=='granted'){if(await Notification.requestPermission()!=='granted')return toast('الإشعارات محظورة','فعّلها من إعدادات المتصفح.')}S.prefs[k]=!S.prefs[k];savePrefs();render()},
+  install:async()=>{if(!installEvt)return toast('التثبيت','استخدم «تثبيت التطبيق» من قائمة المتصفح.');installEvt.prompt();installEvt=null},
+  logout:async()=>{const t=await token();setSession(null);S.me=S.nl=null;S.pid='';S.prefs.ids='';savePrefs();if(t)authCall('logout',undefined,'POST',t).catch(()=>{});go('/',true)},
+  delete:async()=>{if(!await ask('حذف الحساب؟','سيُحذف حسابك ولا يمكن التراجع. تبقى سجلات الطلبات المالية لدى المتجر.','نعم، احذف حسابي'))return;await api('account/delete',{});setSession(null);S.me=null;store.set('sh7na.prefs',null);S.prefs.ids='';go('/',true);toast('تم حذف الحساب','',true)},
+  cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
+  gateway:async no=>{const r=await api('pay/gateway',{order_no:no});location.assign(r.payment_url)}};
+const FORM={
+  pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
+  create:async()=>{const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});S.pkg=S.key=null;go('/pay/'+o.order_no,true)},
+  vodafone:async(d,f)=>{await api('pay/vodafone',{...d,order_no:f.dataset.x});go('/result/'+f.dataset.x,true)},
+  track:async d=>{let n=d.order_no.trim().toUpperCase();if(/^\d+$/.test(n))n='SH7NA-'+n;go('/result/'+encodeURIComponent(n))},
+  login:async d=>{setSession(await authCall('token?grant_type=password',d));await afterLogin()},
+  signup:async d=>{const r=await authCall('signup?redirect_to='+encodeURIComponent(location.origin+'/login'),{email:d.email,password:d.password,data:{name:d.name}});
+    if(r.access_token){setSession(r);await afterLogin()}else{go('/login');toast('تحقق من بريدك','أرسلنا رابط تأكيد الحساب.',true)}},
+  forgot:async d=>{await authCall('recover?redirect_to='+encodeURIComponent(location.origin+'/reset'),{email:d.email});toast('تم','إن كان البريد مسجلًا فسيصلك رابط إعادة التعيين.',true)},
+  reset:async(d,f)=>{await authCall('user',{password:d.password},'PUT',await token());f.reset();toast('تم تغيير كلمة المرور','',true);if(route()[0]==='reset')go('/profile',true)},
+  profile:async d=>{await api('profile',d);S.me=null;toast('تم الحفظ','',true);render()},
+  ticket:async d=>{await api('tickets',d);toast('وصلت رسالتك','سيظهر الرد هنا وفي الإشعارات.',true);render()}};
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');
+  if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();const u=new URL(a.href);history.pushState({},'',u.pathname+u.search);depth++;render();return}
+  const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])busy(b.tagName==='BUTTON'?b:null,async()=>ACT[b.dataset.a](b.dataset.x))});
+document.addEventListener('submit',e=>{const f=e.target,h=FORM[f.dataset.f];if(!h)return;e.preventDefault();
+  if(!navigator.onLine)return toast('لا يوجد اتصال','لا يمكن إتمام العملية بدون إنترنت.');
+  busy(e.submitter,()=>h(Object.fromEntries(new FormData(f)),f))});
+document.addEventListener('input',e=>{if(e.target.matches('[data-digits]'))e.target.value=e.target.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'')});
+addEventListener('popstate',render);
+const offline=()=>$('#off').hidden=navigator.onLine;addEventListener('online',()=>{offline();render()});addEventListener('offline',offline);
+
+(async function start(){theme(S.prefs.th);offline();
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('access_token')){setSession(Object.fromEntries(h));history.replaceState({},'',h.get('type')==='recovery'?'/reset':'/');try{const u=await authCall('user',undefined,'GET',SESSION.access_token);SESSION.email=u.email;store.set('sh7na.session',SESSION)}catch(e){}}
+  if(SESSION)api('me').then(m=>{S.me=m;if(!route().length)render()}).catch(()=>{});
+  await render();
+  const sp=$('#sp');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),350)}
+  pollNotifications();setInterval(pollNotifications,20000);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})})();

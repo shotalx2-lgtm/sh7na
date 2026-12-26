@@ -1,0 +1,44 @@
+'use strict';
+/* أدوات مشتركة بين المتجر ولوحة الإدارة */
+const P={home:'<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',check:'<path d="M4 12.5 9.5 18 20 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',back:'<path d="m9 5 7 7-7 7"/>',fwd:'<path d="m15 5-7 7 7 7"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',moon:'<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',pubg:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',ff:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',tt:'<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',cod:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9 12l2 2 4-4"/>',rb:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',ft:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'};
+Object.assign(P,{list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>',out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>'});
+Object.assign(P,{x:'<path d="M6 6l12 12M18 6 6 18"/>',alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'});
+const I=(n,z=22,c='currentColor')=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+const D=d=>d?new Date(d).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'-';
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const STATUS={awaiting_payment:['في انتظار الدفع','#FFB020'],paid:['تم تأكيد الدفع','#4D86FF'],preparing:['جارٍ تجهيز الشحن','#4D86FF'],shipped:['تم الشحن بنجاح','#22C55E'],review:['قيد المراجعة','#FFB020'],rejected:['مرفوض','#FF5C5C'],cancelled:['ملغي','#FF5C5C']};
+const PAY={pending:'لم يُدفع',under_review:'بانتظار التحقق',paid:'مؤكد',failed:'فشل',refunded:'مسترد'};
+const SHIP={not_started:'لم يبدأ',preparing:'جارٍ التجهيز',shipped:'تم الشحن'};
+const METHOD={vodafone_cash:'فودافون كاش',sha7nawy:'Sha7nawy Gate'};
+const badge=s=>{const x=STATUS[s]||[s,'#97A2D6'];return`<span class="stb" style="color:${x[1]};background:${x[1]}22">${x[0]}</span>`};
+const rows=a=>a.filter(Boolean).map(r=>`<div class="rw"><p>${r[0]}</p><b>${r[1]}</b></div>`).join('');
+
+let SESSION=store.get('sh7na.session',null),CONF=null;
+async function config(){if(!CONF){const r=await fetch('/api/config');CONF=await r.json()}return CONF}
+function setSession(s){SESSION=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),email:(s.user&&s.user.email)||(SESSION&&SESSION.email)||''}:null;store.set('sh7na.session',SESSION)}
+class ApiError extends Error{constructor(code,msg){super(msg);this.code=code}}
+async function authCall(path,body,method='POST',token){const c=await config();if(!c.configured)throw new ApiError('NOT_CONFIGURED','المتجر غير مربوط بقاعدة البيانات بعد.');
+  let r;try{r=await fetch(c.supabaseUrl+'/auth/v1/'+path,{method,headers:{apikey:c.supabaseAnonKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new ApiError('OFFLINE','تعذر الاتصال. تأكد من الإنترنت.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const m=d.error_description||d.msg||d.message||'';throw new ApiError('AUTH',/invalid login/i.test(m)?'البريد أو كلمة المرور غير صحيحة.':/already registered/i.test(m)?'هذا البريد مسجل بالفعل.':/not confirmed/i.test(m)?'أكّد بريدك الإلكتروني أولًا من الرسالة التي وصلتك.':/password/i.test(m)?'كلمة المرور ضعيفة (8 أحرف على الأقل).':r.status==429?'محاولات كثيرة. انتظر قليلًا.':'تعذر إتمام العملية.')}
+  return d}
+let refreshing=null;
+async function token(){if(!SESSION)return null;if(SESSION.expires_at-60>Date.now()/1000)return SESSION.access_token;
+  refreshing=refreshing||authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token}).then(setSession).catch(e=>{if(e.code==='AUTH')setSession(null)}).finally(()=>refreshing=null);
+  await refreshing;return SESSION&&SESSION.access_token}
+async function api(path,body){const t=await token();let r;
+  try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'})}
+  catch(e){throw new ApiError('OFFLINE','لا يوجد اتصال بالإنترنت. لم يتم تنفيذ العملية.')}
+  const d=await r.json().catch(()=>({error:'DB_ERROR',message:'حدث خطأ. حاول مرة أخرى.'}));
+  if(!r.ok){if(d.error==='UNAUTHORIZED')setSession(null);throw new ApiError(d.error,d.message)}
+  return d}
+
+function toast(title,body,ok){const box=$('#ts'),d=document.createElement('div');d.className='toast'+(ok?' ok':'');d.setAttribute('role','status');d.innerHTML=`<div class="tt"><b>${esc(title)}</b>${body?`<p>${esc(body)}</p>`:''}</div>`;box.appendChild(d);setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),350)},4500)}
+function sheet(html){const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div>${html}</div>`;d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.remove()});document.body.appendChild(d);return d}
+function ask(title,text,yes,extra=''){return new Promise(res=>{const d=sheet(`<h2>${title}</h2><p>${text}</p>${extra}<button class="btn g" data-yes>${yes}</button><button class="btn o" data-close>إلغاء</button>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
+function copy(v){const done=()=>toast('تم النسخ',v,true);const fb=()=>{const a=document.createElement('textarea');a.value=v;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()};navigator.clipboard?navigator.clipboard.writeText(v).then(done,fb):fb()}

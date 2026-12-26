@@ -1,0 +1,160 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const BASE = process.env.BASE || 'http://localhost:4173';
+const q = s => execFileSync('psql', ['-h', '/tmp', '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-qtA', '-v', 'ON_ERROR_STOP=1'], { input: s, stdio: ['pipe', 'pipe', 'pipe'] }).toString().trim();
+
+async function call(path, { token, body, headers = {}, raw } = {}) {
+  const r = await fetch(BASE + path, { method: body === undefined && raw === undefined ? 'GET' : 'POST',
+    headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body !== undefined || raw ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
+  const t = await r.text(); let data; try { data = JSON.parse(t); } catch { data = t; }
+  return { status: r.status, data };
+}
+const signup = async (email) => (await call('/sb/auth/v1/signup', { body: { email, password: 'password123', data: { name: email.split('@')[0] } } })).data;
+const hook = (ev, sign = true) => { const raw = JSON.stringify(ev); return call('/api/webhooks/sha7nawy', { raw, headers: { 'x-test-signature': sign ? crypto.createHmac('sha256', 'test-only-secret').update(raw).digest('hex') : 'bad' } }); };
+
+let alice, bob, boss, products, order;
+const create = (who, pid = '5123456789', p = products[0].id, key = crypto.randomUUID(), extra = {}) =>
+  call('/api/orders', { token: who.access_token, body: { product_id: p, player_id: pid, idempotency_key: key, ...extra } });
+const act = (no, action, who = boss, note) => call('/api/admin/order', { token: who.access_token, body: { order_no: no, action, note } });
+const get = async no => (await call('/api/order?order_no=' + no, { token: alice.access_token })).data;
+
+test.before(async () => {
+  [alice, bob, boss] = [await signup('alice@test.local'), await signup('bob@test.local'), await signup('boss@test.local')];
+  q(`insert into admin_users(user_id,name) select id,'صاحب المتجر' from auth.users where email='boss@test.local';`);
+});
+
+test('1-3 الصفحة الرئيسية والباقات والأسعار كما في الأصل', async () => {
+  assert.equal((await call('/')).status, 200);
+  products = (await call('/api/catalog')).data.products;
+  assert.deepEqual(products.map(p => [p.uc, p.price]), [[30,25.99],[60,49.99],[325,241.99],[660,481.99],[1800,1201.99],[3850,2401.99],[8100,4801.99],[16200,9601.99],[24300,14401.99]]);
+});
+
+test('8-9 تسجيل الدخول وحماية الإدارة', async () => {
+  assert.equal((await call('/sb/auth/v1/token?grant_type=password', { body: { email: 'alice@test.local', password: 'password123' } })).status, 200);
+  assert.equal((await call('/api/orders')).status, 401);
+  for (const p of ['stats', 'orders', 'products', 'payments', 'settings', 'tickets', 'log']) {
+    assert.equal((await call('/api/admin/' + p)).status, 401, p);
+    assert.equal((await call('/api/admin/' + p, { token: alice.access_token })).status, 403, p);
+  }
+  assert.equal((await call('/api/admin/products', { token: alice.access_token, body: { id: products[0].id, name: 'x', uc: 30, price: 1 } })).status, 403);
+  assert.equal((await call('/api/admin/upload', { token: alice.access_token, body: { data: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64') } })).status, 403);
+});
+
+test('4-7 إنشاء الطلب وحفظ Player ID ومنع تعديل السعر', async () => {
+  const key = crypto.randomUUID();
+  const r = await create(alice, '5123456789', products[2].id, key, { price: 1, uc: 999999, payment_status: 'paid' });
+  assert.equal(r.status, 200); order = r.data;
+  assert.equal(order.price, 241.99); assert.equal(order.uc, 325); assert.equal(order.payment_status, 'pending');
+  assert.equal(order.player_id, '5123456789'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
+  const again = await create(alice, '5123456789', products[2].id, key);
+  assert.equal(again.data.order_no, order.order_no, 'الضغط المكرر لا ينشئ طلبًا ثانيًا');
+  assert.equal((await create(alice, '12ab')).data.error, 'BAD_PLAYER_ID');
+});
+
+test('14 عزل بيانات العملاء وRLS', async () => {
+  assert.equal((await call('/api/order?order_no=' + order.order_no, { token: bob.access_token })).status, 404);
+  assert.deepEqual((await call('/api/orders', { token: bob.access_token })).data, []);
+  assert.equal((await call('/api/orders/cancel', { token: bob.access_token, body: { order_no: order.order_no } })).status, 404);
+  const as = (uid, s) => q(`set role authenticated; set request.jwt.claim.sub='${uid}'; ${s}`);
+  assert.equal(as(bob.user.id, 'select count(*) from orders;'), '0');
+  assert.equal(as(alice.user.id, 'select count(*) from orders;'), '1');
+  for (const s of [`update orders set price=1;`, `update orders set payment_status='paid';`, `update orders set shipping_status='shipped';`,
+    `insert into admin_users values ('${bob.user.id}','x');`, `update products set price=1;`, `select admin_stats('{}');`,
+    `select api_create_order('{}');`, `select api_gateway_event('{}');`])
+    assert.throws(() => as(alice.user.id, s), /permission denied/, s);
+});
+
+test('20 لا يمكن تأكيد الشحن قبل الدفع', async () => {
+  assert.equal((await act(order.order_no, 'confirm_shipment')).data.error, 'NOT_PAID');
+  assert.throws(() => q(`update orders set shipping_status='shipped' where order_no='${order.order_no}';`), /check constraint/);
+});
+
+test('15 التحويل اليدوي: بيانات خاطئة، ثم رفض، ثم تأكيد', async () => {
+  const pay = extra => call('/api/pay/vodafone', { token: alice.access_token, body: { order_no: order.order_no, sender_phone: '01012345678', amount: '241.99', ref: 'ABC123456', ...extra } });
+  assert.equal((await pay()).data.error, 'METHOD_UNAVAILABLE', 'قبل ضبط المحفظة');
+  assert.equal((await call('/api/admin/settings', { token: boss.access_token, body: { key: 'vodafone', value: { enabled: true, wallet: '123', owner: '' } } })).data.error, 'BAD_PHONE');
+  assert.equal((await call('/api/admin/settings', { token: boss.access_token, body: { key: 'vodafone', value: { enabled: true, wallet: '01000000000', owner: 'اختبار' } } })).status, 200);
+  assert.equal((await pay({ amount: '1' })).data.error, 'AMOUNT_MISMATCH');
+  assert.equal((await pay({ sender_phone: '123' })).data.error, 'BAD_PHONE');
+  let o = (await pay()).data;
+  assert.equal(o.payment_status, 'under_review'); assert.equal(o.status, 'review');
+  assert.equal((await act(order.order_no, 'confirm_shipment')).data.error, 'NOT_PAID');
+  assert.equal((await act(order.order_no, 'reject_payment', boss, 'لم يصل')).data.payment_status, 'failed');
+  o = (await pay()).data; assert.equal(o.payment_status, 'under_review');
+  o = (await act(order.order_no, 'confirm_payment')).data;
+  assert.equal(o.payment_status, 'paid'); assert.equal(o.shipping_status, 'not_started', 'الدفع ليس شحنًا'); assert.equal(o.status, 'paid');
+  const second = (await create(bob)).data;
+  const r = await call('/api/pay/vodafone', { token: bob.access_token, body: { order_no: second.order_no, sender_phone: '01012345678', amount: '25.99', ref: 'abc123456' } });
+  assert.equal(r.data.error, 'REF_USED');
+});
+
+test('10-13 عرض الطلب للإدارة وتأكيد الشحن مرة واحدة وحفظ السجل', async () => {
+  for (const s of [order.order_no, '5123456789'])
+    assert.ok((await call('/api/admin/orders?q=' + s, { token: boss.access_token })).data.some(o => o.order_no === order.order_no));
+  assert.equal((await act(order.order_no, 'confirm_shipment', alice)).status, 403);
+  await act(order.order_no, 'start_preparing');
+  const both = await Promise.all([act(order.order_no, 'confirm_shipment'), act(order.order_no, 'confirm_shipment')]);
+  assert.deepEqual(both.map(r => r.status).sort(), [200, 409], 'ضغطتان متزامنتان: واحدة فقط');
+  const o = (await call('/api/admin/order?order_no=' + order.order_no, { token: boss.access_token })).data;
+  assert.equal(o.shipping_status, 'shipped'); assert.equal(o.payment_status, 'paid'); assert.equal(o.shipped_by_name, 'صاحب المتجر'); assert.ok(o.shipped_at);
+  assert.equal(o.history.filter(h => h.field === 'shipping_status' && h.new === 'shipped').length, 1);
+  assert.throws(() => q('delete from order_status_history;'), /APPEND_ONLY/);
+  assert.throws(() => q('update admin_audit_log set action=\'x\';'), /APPEND_ONLY/);
+  const n = (await call('/api/notifications', { token: alice.access_token })).data.map(x => x.type);
+  assert.equal(n.filter(x => x === 'shipped').length, 1);
+  for (const t of ['created', 'paid', 'preparing']) assert.ok(n.includes(t), t);
+  assert.equal((await act(order.order_no, 'cancel', boss, 'x')).status, 409);
+});
+
+test('تعديل سعر الباقة لا يغيّر الطلبات القديمة، والإخفاء يمنع الطلب', async () => {
+  const save = p => call('/api/admin/products', { token: boss.access_token, body: p });
+  await save({ ...products[2], price: 300, active: true });
+  assert.equal((await get(order.order_no)).price, 241.99);
+  await save({ ...products[2], price: 241.99, active: false });
+  assert.equal((await create(alice, '5123456789', products[2].id)).data.error, 'PRODUCT_UNAVAILABLE');
+  await save({ ...products[2], price: 241.99, active: true });
+  assert.equal((await save({ ...products[2], price: -5 })).status, 400);
+});
+
+test('16-17 إشعارات البوابة: غير صحيح، مبلغ مختلف، صحيح، مكرر', async () => {
+  await call('/api/admin/settings', { token: boss.access_token, body: { key: 'gateway', value: { enabled: true } } });
+  const o = (await create(alice)).data;
+  assert.equal((await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no } })).status, 200);
+  const ref = q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`);
+  const ev = { eventId: 'e1', orderNo: o.order_no, transactionRef: ref, amount: '25.99', currency: 'EGP', status: 'paid' };
+  assert.equal((await get(o.order_no)).payment_status, 'pending', 'العودة من البوابة ليست دفعًا');
+  assert.equal((await hook(ev, false)).status, 401);
+  assert.equal((await hook({ ...ev, eventId: 'e2', amount: '1' })).data.result, 'amount_mismatch');
+  assert.equal((await hook({ ...ev, eventId: 'e3', currency: 'USD' })).data.result, 'currency_mismatch');
+  assert.equal((await hook({ ...ev, eventId: 'e4', orderNo: 'SH7NA-1' })).data.result, 'unknown_order');
+  assert.equal((await get(o.order_no)).payment_status, 'pending');
+  assert.equal((await hook(ev)).data.result, 'accepted');
+  assert.equal((await hook(ev)).data.result, 'duplicate');
+  const after = await get(o.order_no);
+  assert.equal(after.payment_status, 'paid'); assert.equal(after.shipping_status, 'not_started');
+  assert.equal(after.history.filter(h => h.field === 'payment_status' && h.new === 'paid').length, 1);
+});
+
+test('فشل الدفع عبر البوابة، ووصول دفع لطلب ملغي', async () => {
+  const start = async () => { const o = (await create(alice)).data; await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no } });
+    return { orderNo: o.order_no, transactionRef: q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`), amount: '25.99', currency: 'EGP' }; };
+  const a = await start();
+  await hook({ ...a, eventId: 'f1', status: 'failed' });
+  assert.equal((await get(a.orderNo)).payment_status, 'failed');
+  const b = await start();
+  await call('/api/orders/cancel', { token: alice.access_token, body: { order_no: b.orderNo } });
+  assert.equal((await hook({ ...b, eventId: 'f2', status: 'paid' })).data.result, 'needs_review');
+  const o = await get(b.orderNo);
+  assert.notEqual(o.payment_status, 'paid'); assert.equal(o.status, 'review');
+});
+
+test('الدعم والإحصائيات وحذف الحساب', async () => {
+  assert.equal((await call('/api/tickets', { token: bob.access_token, body: { order_no: order.order_no, message: 'طلب غيري' } })).status, 404);
+  assert.equal((await call('/api/tickets', { token: alice.access_token, body: { order_no: order.order_no, message: 'سؤال عن الطلب' } })).status, 200);
+  const s = (await call('/api/admin/stats', { token: boss.access_token })).data;
+  assert.equal(s.completed, 1); assert.equal(s.sales, 267.98);
+  assert.equal((await call('/api/account/delete', { token: alice.access_token, body: {} })).data.error, 'OPEN_ORDERS');
+  assert.equal((await call('/api/account/delete', { token: bob.access_token, body: {} })).status, 200);
+});
