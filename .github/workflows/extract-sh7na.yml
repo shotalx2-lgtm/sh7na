@@ -30,7 +30,55 @@ jobs:
           fi
 
           # Refuse to copy real environment files or private key material.
-          if find /tmp/sh7na-unpack/sh7na -type f | while IFS= read -r f; do b="$(basename "$f")"; case "$b" in .env|.env.*) [ "$b" = ".env.example" ] || exit 0 ;; esac; done; then
+          if find /tmp/sh7na-unpack/sh7na -type f \\( -name '.env' -o -name '.env.*' \\) | grep -v '/.env.example
+            echo "A real environment file was found in the archive; stopping."
+            exit 1
+          fi
+
+          cp -a /tmp/sh7na-unpack/sh7na/. .
+
+          cat > .gitignore <<'EOF'
+          # Environment secrets (keep only the safe template)
+          .env
+          .env.*
+          !.env.example
+          **/.env
+          **/.env.*
+          !**/.env.example
+
+          # Dependencies and generated output
+          node_modules/
+          dist/
+          build/
+          .vercel/
+          coverage/
+          *.log
+          tests/shots/
+
+          # Local/editor/OS files
+          .DS_Store
+          Thumbs.db
+          .idea/
+          .vscode/
+          EOF
+
+          # Do not keep the source archive in the deployed project.
+          rm "$ARCHIVE"
+
+      - name: Commit extracted website
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract SH7NA website into repository root"
+          git push
+ | grep -q .; then
             echo "A real environment file was found in the archive; stopping."
             exit 1
           fi
