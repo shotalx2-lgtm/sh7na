@@ -149,7 +149,7 @@ const ACT={
   logout:async()=>{const t=await token();setSession(null);S.me=S.nl=null;S.pid='';S.prefs.ids='';savePrefs();if(t)authCall('logout',undefined,'POST',t).catch(()=>{});go('/',true)},
   delete:async()=>{if(!await ask('حذف الحساب؟','سيُحذف حسابك ولا يمكن التراجع. تبقى سجلات الطلبات المالية لدى المتجر.','نعم، احذف حسابي'))return;await api('account/delete',{});setSession(null);S.me=null;store.set('sh7na.prefs',null);S.prefs.ids='';go('/',true);toast('تم حذف الحساب','',true)},
   cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
-  gateway:async no=>{const r=await api('pay/gateway',{order_no:no});location.assign(r.payment_url)},resend-otp:async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
+  gateway:async no=>{const r=await api('pay/gateway',{order_no:no});location.assign(r.payment_url)},'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
   create:async()=>{const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});S.pkg=S.key=null;go('/pay/'+o.order_no,true)},
