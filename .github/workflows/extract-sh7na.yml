@@ -30,7 +30,7 @@ jobs:
           fi
 
           # Refuse to copy real environment files or private key material.
-          if find /tmp/sh7na-unpack/sh7na -type f \\( -name '.env' -o -name '.env.*' ! -name '.env.example' \\) | grep -q .; then
+          if find /tmp/sh7na-unpack/sh7na -type f | while IFS= read -r f; do b="$(basename "$f")"; case "$b" in .env|.env.*) [ "$b" = ".env.example" ] || exit 0 ;; esac; done; then
             echo "A real environment file was found in the archive; stopping."
             exit 1
           fi
