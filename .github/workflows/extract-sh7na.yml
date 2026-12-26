@@ -1,4 +1,4 @@
-name: Extract SH7NA website archive
+name: Prepare and verify SH7NA website
 
 on:
   workflow_dispatch:
@@ -6,74 +6,37 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  extract:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate and extract archive
+      - name: Validate project files
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="sSH7NA-web.zip"
-          test -f "$ARCHIVE"
-          rm -rf /tmp/sh7na-unpack
-          mkdir -p /tmp/sh7na-unpack
-          unzip -q "$ARCHIVE" -d /tmp/sh7na-unpack
+          test -f package.json
+          test -f vercel.json
+          test -f public/index.html
+          test -f public/admin.html
+          test -f scripts/build.js
+          test -f api/index.js
+          test -f server/app.js
+          echo "SH7NA project files are already present; no ZIP extraction is needed."
 
-          # Use the sole top-level directory when present; otherwise use archive root.
-          mapfile -t entries < <(find /tmp/sh7na-unpack -mindepth 1 -maxdepth 1)
-          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then
-            SOURCE="${entries[0]}"
-          else
-            SOURCE="/tmp/sh7na-unpack"
-          fi
+      - name: Build website
+        run: node scripts/build.js
 
-          # Stop rather than publish environment files or private keys.
-          if find "$SOURCE" -type f \( -name '.env' -o -name '.env.*' \) ! -name '.env.example' | grep -q .; then
-            echo "A real environment file was found; refusing to publish."
-            exit 1
-          fi
-          if grep -RIlE --exclude-dir=node_modules --exclude='*.map' 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|SUPABASE_SERVICE_ROLE_KEY[[:space:]]*=[[:space:]]*[^$]' "$SOURCE" | grep -q .; then
-            echo "Possible private key or service-role secret found; refusing to publish."
-            exit 1
-          fi
-
-          cp -a "$SOURCE"/. .
-          cat > .gitignore <<'EOF'
-          .env
-          .env.*
-          !.env.example
-          **/.env
-          **/.env.*
-          !**/.env.example
-          node_modules/
-          dist/
-          build/
-          .vercel/
-          coverage/
-          *.log
-          .DS_Store
-          Thumbs.db
-          .idea/
-          .vscode/
-          EOF
-          rm "$ARCHIVE"
-
-      - name: Commit extracted website
+      - name: Smoke-test build output
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git commit -m "Extract SH7NA website into repository root"
-          git push
+          test -s dist/index.html
+          test -s dist/admin.html
+          test -s dist/404.html
+          test -s dist/robots.txt
+          echo "Build output verified."
