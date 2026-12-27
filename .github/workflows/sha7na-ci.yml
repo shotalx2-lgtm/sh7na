@@ -21,12 +21,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install PostgreSQL 16
+      - name: Install PostgreSQL
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-16 postgresql-client-16
+          sudo apt-get install -y postgresql postgresql-client
       - name: Run database, API and provider tests
         env:
-          PGBIN: /usr/lib/postgresql/16/bin
           PGDATA_DIR: /tmp/sh7na-ci-pg
-        run: sh tests/run.sh
+        run: |
+          PGBIN="$(dirname "$(find /usr/lib/postgresql -type f -name initdb | sort -V | tail -n 1)")"
+          test -x "$PGBIN/initdb"
+          PGBIN="$PGBIN" sh tests/run.sh
