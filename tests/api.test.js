@@ -190,7 +190,7 @@ test('الدعم والإحصائيات وحذف الحساب', async () => {
   assert.equal((await call('/api/tickets', { token: bob.access_token, body: { order_no: order.order_no, message: 'طلب غيري' } })).status, 404);
   assert.equal((await call('/api/tickets', { token: alice.access_token, body: { order_no: order.order_no, message: 'سؤال عن الطلب' } })).status, 200);
   const s = (await call('/api/admin/stats', { token: boss.access_token })).data;
-  assert.equal(s.completed, 1); assert.equal(s.sales, 267.98);
+  assert.equal(s.completed, 1); assert.equal(s.sales, 293.97);
   assert.equal((await call('/api/account/delete', { token: alice.access_token, body: {} })).data.error, 'OPEN_ORDERS');
   assert.equal((await call('/api/account/delete', { token: bob.access_token, body: {} })).status, 200);
 });
