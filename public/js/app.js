@@ -156,7 +156,7 @@ const FORM={
   vodafone:async(d,f)=>{await api('pay/vodafone',{...d,order_no:f.dataset.x});go('/result/'+f.dataset.x,true)},
   track:async d=>{let n=d.order_no.trim().toUpperCase();if(/^\d+$/.test(n))n='SH7NA-'+n;go('/result/'+encodeURIComponent(n))},
   login:async d=>{setSession(await authCall('token?grant_type=password',d));await afterLogin()},
-  signup:async d=>{const email=String(d.email||'').trim().toLowerCase();await authCall('signup',{email,password:d.password,data:{name:d.name}});toast('تم إنشاء الحساب','افتح رسالة التأكيد في بريدك واضغط رابط التأكيد، ثم ارجع لتسجيل الدخول.',true);go('/login',true)},
+  signup:async d=>{const email=String(d.email||'').trim().toLowerCase();await authCall('signup',{email,password:d.password,data:{name:d.name},options:{emailRedirectTo:location.origin+'/'} });toast('تم إنشاء الحساب','افتح رسالة التأكيد في بريدك واضغط رابط التأكيد، ثم ارجع لتسجيل الدخول.',true);go('/login',true)},
   forgot:async d=>{await authCall('recover?redirect_to='+encodeURIComponent(location.origin+'/reset'),{email:d.email});toast('تم','إن كان البريد مسجلًا فسيصلك رابط إعادة التعيين.',true)},
   reset:async(d,f)=>{await authCall('user',{password:d.password},'PUT',await token());f.reset();toast('تم تغيير كلمة المرور','',true);if(route()[0]==='reset')go('/profile',true)},
   profile:async d=>{await api('profile',d);S.me=null;toast('تم الحفظ','',true);render()},
