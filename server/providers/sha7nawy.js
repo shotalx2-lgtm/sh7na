@@ -76,12 +76,14 @@ module.exports = {
     return {
       implemented: true,
       configured: Boolean(validBase && e.publicKey && e.secretKey),
+      liveEnabled: process.env.SHA7NAWY_ENABLE_LIVE === 'true',
       webhookImplemented: false,
       verificationMode: 'server-side-payment-info',
     };
   },
 
   isReady() { return this.status().configured; },
+  isLiveEnabled() { const s = this.status(); return s.configured && s.liveEnabled; },
 
   async createPayment(order) {
     const e = env();
