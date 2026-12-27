@@ -106,7 +106,7 @@ result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no))
     ['رقم مرجع الدفع',gatewayPayment.transaction_ref||'قيد الإنشاء'],
     ['المحفظة',({vf_cash:'فودافون كاش',or_cash:'أورنج كاش',et_cash:'اتصالات كاش'})[gatewayPayment.provider_method]||'محفظة إلكترونية'],
     ['رقم المحفظة',gatewayPayment.sender_phone||'—'],
-    ['مبلغ التحويل',E(gatewayPayment.amount)+' ج.م'],
+    ['مبلغ التحويل',E(gatewayPayment.amount)],
   ])}${gatewayPayment.provider_message?`<div class="tip">${esc(gatewayPayment.provider_message)}</div>`:gatewayPayment.status==='pending'?'<div class="tip">افتح تطبيق المحفظة واتبع تعليمات بوابة الدفع لإكمال العملية. لا تشارك الرقم السري أو OTP مع أي شخص.</div>':''}</div>`:'';
   return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p></div>${details(o)}${gatewayInfo}
   ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع'):''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
