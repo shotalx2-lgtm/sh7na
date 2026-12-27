@@ -17,9 +17,22 @@ const sql = (query, vars = {}) => new Promise((resolve, reject) => {
 
 // بوابة وهمية للاختبار فقط (TEST_PROVIDER=1) لفحص معالجة الإشعارات. ليست واجهة Sha7nawy.
 const testSecret = 'test-only-secret';
+const testPayments = new Map();
 const testProvider = {
   name: 'sha7nawy', status: () => ({ implemented: true, configured: true }), isReady: () => true,
-  async createPayment(o) { return { transactionRef: 'TEST-' + o.paymentId, paymentUrl: 'https://example.invalid/pay' }; },
+  async createPayment(o) {
+    const transactionRef = 'TEST-' + o.paymentId;
+    testPayments.set(transactionRef, {
+      reference: transactionRef, order_id: o.orderId, amount: o.amount, currency: o.currency,
+      method: o.method, number: o.number, status: 'pending', transaction_id: 'TX-' + o.paymentId,
+    });
+    return { transactionRef, message: 'تعليمات دفع تجريبية للاختبارات فقط.' };
+  },
+  async getPaymentInfo(reference) {
+    const payment = testPayments.get(reference);
+    if (!payment) throw new Error('TEST_PAYMENT_NOT_FOUND');
+    return { ...payment };
+  },
   parseWebhook(raw, headers) {
     const mac = crypto.createHmac('sha256', testSecret).update(raw).digest('hex');
     if (headers['x-test-signature'] !== mac) return { signatureValid: false };
