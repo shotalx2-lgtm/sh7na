@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const ENV = ['SHA7NAWY_BASE_URL', 'SHA7NAWY_PUBLIC_KEY', 'SHA7NAWY_SECRET_KEY'];
+const ENV = ['SHA7NAWY_BASE_URL', 'SHA7NAWY_PUBLIC_KEY', 'SHA7NAWY_SECRET_KEY', 'SHA7NAWY_ENABLE_LIVE'];
 const OLD = Object.fromEntries(ENV.map(k => [k, process.env[k]]));
 process.env.SHA7NAWY_BASE_URL = 'https://gate.example.test/api/v2';
 process.env.SHA7NAWY_PUBLIC_KEY = 'public-test-key';
