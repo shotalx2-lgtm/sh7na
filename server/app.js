@@ -92,14 +92,14 @@ async function syncGatewayStatus(uid, orderNo, order, provider) {
     if (!claim || claim.should_check !== true || !claim.transaction_ref) return order;
 
     const info = await provider.getPaymentInfo(claim.transaction_ref);
-    if (!info || !info.reference || !info.order_id || info.amount === undefined ||
+    if (!info || !info.reference || info.amount === undefined ||
         !info.currency || !info.method || !info.number || !info.status) return order;
 
     await sb.rpc('api_gateway_reconcile', {
       user: uid,
       order_no: orderNo,
       reference: info.reference,
-      order_id: info.order_id,
+      order_id: info.order_id || '',
       amount: String(info.amount),
       currency: info.currency,
       provider_method: info.method,
