@@ -55,7 +55,10 @@ async function request(path, { method = 'GET', body, key } = {}) {
   let envelope;
   try { envelope = text ? JSON.parse(text) : null; } catch { throw new Error('GATEWAY_BAD_RESPONSE'); }
   const data = envelope && envelope.data && typeof envelope.data === 'object' ? envelope.data : null;
-  const accepted = response.ok && data && envelope.success !== false && !envelope.errors;
+  const hasErrors = Array.isArray(envelope && envelope.errors)
+    ? envelope.errors.length > 0
+    : Boolean(envelope && envelope.errors);
+  const accepted = response.ok && data && envelope.success !== false && !hasErrors;
   if (!accepted) {
     const code = String(envelope && envelope.code || '');
     const error = new Error('GATEWAY_API_ERROR');
