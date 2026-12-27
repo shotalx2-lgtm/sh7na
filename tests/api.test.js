@@ -121,9 +121,9 @@ test('تعديل سعر الباقة لا يغيّر الطلبات القديم
 test('16-17 إشعارات البوابة: غير صحيح، مبلغ مختلف، صحيح، مكرر', async () => {
   await call('/api/admin/settings', { token: boss.access_token, body: { key: 'gateway', value: { enabled: true } } });
   const o = (await create(alice)).data;
-  assert.equal((await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no } })).status, 200);
+  assert.equal((await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no, wallet_method: 'vf_cash', wallet_number: '01012345678' } })).status, 200);
   const ref = q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`);
-  const ev = { eventId: 'e1', orderNo: o.order_no, transactionRef: ref, amount: '25.99', currency: 'EGP', status: 'paid' };
+  const ev = { eventId: 'e1', orderNo: o.order_no, transactionRef: ref, amount: '26.00', currency: 'EGP', status: 'paid' };
   assert.equal((await get(o.order_no)).payment_status, 'pending', 'العودة من البوابة ليست دفعًا');
   assert.equal((await hook(ev, false)).status, 401);
   assert.equal((await hook({ ...ev, eventId: 'e2', amount: '1' })).data.result, 'amount_mismatch');
@@ -138,8 +138,8 @@ test('16-17 إشعارات البوابة: غير صحيح، مبلغ مختلف
 });
 
 test('فشل الدفع عبر البوابة، ووصول دفع لطلب ملغي', async () => {
-  const start = async () => { const o = (await create(alice)).data; await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no } });
-    return { orderNo: o.order_no, transactionRef: q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`), amount: '25.99', currency: 'EGP' }; };
+  const start = async () => { const o = (await create(alice)).data; await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no, wallet_method: 'vf_cash', wallet_number: '01012345678' } });
+    return { orderNo: o.order_no, transactionRef: q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`), amount: '26.00', currency: 'EGP' }; };
   const a = await start();
   await hook({ ...a, eventId: 'f1', status: 'failed' });
   assert.equal((await get(a.orderNo)).payment_status, 'failed');
