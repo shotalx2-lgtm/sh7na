@@ -24,6 +24,9 @@ const ERRORS = {
   ALREADY_SHIPPED: [409, 'تم تأكيد شحن هذا الطلب من قبل.'],
   OPEN_ORDERS: [409, 'لديك طلب مدفوع أو قيد المراجعة لم يكتمل. لا يمكن حذف الحساب الآن.'],
   GATEWAY_NOT_CONNECTED: [503, 'بوابة الدفع غير مربوطة بعد.'],
+  GATEWAY_AMOUNT_LIMIT: [400, 'البوابة تقبل مبالغ صحيحة من 5 إلى 10000 جنيه فقط.'],
+  GATEWAY_ATTEMPT_EXISTS: [409, 'توجد عملية دفع قائمة لهذا الطلب ببيانات محفظة مختلفة. تابع العملية الحالية أولًا.'],
+  GATEWAY_CONFIG_ERROR: [503, 'إعدادات البوابة غير مكتملة. تواصل مع إدارة المتجر.'],
   GATEWAY_ERROR: [502, 'تعذر الاتصال ببوابة الدفع. حاول لاحقًا.'],
   TOO_LARGE: [413, 'الملف أكبر من المسموح.'],
   DB_ERROR: [500, 'حدث خطأ. حاول مرة أخرى.'],
@@ -82,6 +85,35 @@ async function handleWebhook(req, res, provider) {
   send(res, status, out);
 }
 
+async function syncGatewayStatus(uid, orderNo, order, provider) {
+  if (!provider.isReady() || !order || order.payment_method !== 'sha7nawy' || order.payment_status !== 'pending') return order;
+  try {
+    const claim = await sb.rpc('api_gateway_check_claim', { user: uid, order_no: orderNo });
+    if (!claim || claim.should_check !== true || !claim.transaction_ref) return order;
+
+    const info = await provider.getPaymentInfo(claim.transaction_ref);
+    if (!info || !info.reference || !info.order_id || info.amount === undefined ||
+        !info.currency || !info.method || !info.number || !info.status) return order;
+
+    await sb.rpc('api_gateway_reconcile', {
+      user: uid,
+      order_no: orderNo,
+      reference: info.reference,
+      order_id: info.order_id,
+      amount: String(info.amount),
+      currency: info.currency,
+      provider_method: info.method,
+      wallet_number: info.number,
+      status: info.status,
+      provider_transaction_id: info.transaction_id || '',
+    });
+    return await sb.rpc('api_get_order', { user: uid, order_no: orderNo });
+  } catch (error) {
+    console.error('gateway status check failed', error && error.message);
+    return order;
+  }
+}
+
 async function uploadImage(req, admin) {
   const b = await readJson(req, 1500000);
   const buf = Buffer.from(String(b.data || ''), 'base64');
@@ -130,21 +162,52 @@ function createHandler({ provider = sha7nawy } = {}) {
         'GET me': () => sb.rpc('api_me', { user: uid, name: (user.user_metadata || {}).name || String(user.email || '').split('@')[0] }),
         'POST profile': () => sb.rpc('api_update_profile', { user: uid, ...pick(body, ['name']) }),
         'GET orders': () => sb.rpc('api_my_orders', { user: uid }),
-        'GET order': () => sb.rpc('api_get_order', { user: uid, order_no: orderNo }),
+        'GET order': async () => {
+          const order = await sb.rpc('api_get_order', { user: uid, order_no: orderNo });
+          return syncGatewayStatus(uid, orderNo, order, provider);
+        },
         'POST orders': () => sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'idempotency_key']) }),
         'POST orders/cancel': () => sb.rpc('api_cancel_order', { user: uid, order_no: orderNo }),
         'POST pay/vodafone': () => sb.rpc('api_submit_vodafone', { user: uid, ...pick(body, ['order_no', 'sender_phone', 'amount', 'ref']) }),
         'POST pay/gateway': async () => {
           if (!provider.isReady() || !siteUrl()) fail('GATEWAY_NOT_CONNECTED');
-          const s = await sb.rpc('api_gateway_start', { user: uid, order_no: orderNo });
+          const walletMethod = String(body.wallet_method || '');
+          const walletNumber = String(body.wallet_number || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/\D/g, '');
+          if (!['vf_cash', 'or_cash', 'et_cash'].includes(walletMethod)) fail('BAD_INPUT');
+          if (!/^01[0125]\d{8}$/.test(walletNumber)) fail('BAD_PHONE');
+
+          const s = await sb.rpc('api_gateway_start', {
+            user: uid, order_no: orderNo, wallet_method: walletMethod, wallet_number: walletNumber,
+          });
+          if (s.transaction_ref) {
+            return { reference: s.transaction_ref, amount: s.amount, currency: s.currency,
+              wallet_method: s.wallet_method, wallet_number: s.wallet_number, message: s.provider_message || '' };
+          }
+
           let made;
           try {
-            made = await provider.createPayment({ orderNo: s.order_no, paymentId: s.payment_id, amount: s.amount, currency: s.currency,
-              returnUrl: siteUrl() + '/result/' + s.order_no, webhookUrl: siteUrl() + '/api/webhooks/sha7nawy' });
-          } catch (e) { console.error('gateway create failed', e.message); fail('GATEWAY_ERROR'); }
-          if (!made || !made.transactionRef || !/^https:\/\//.test(made.paymentUrl || '')) fail('GATEWAY_ERROR');
-          await sb.rpc('api_gateway_attach', { payment_id: s.payment_id, transaction_ref: String(made.transactionRef) });
-          return { payment_url: made.paymentUrl };
+            made = await provider.createPayment({
+              orderId: s.gateway_order_id, orderNo: s.order_no, paymentId: s.payment_id,
+              amount: Number(s.amount), currency: s.currency, method: s.wallet_method,
+              number: s.wallet_number, customerName: (user.user_metadata || {}).name || 'SH7NA Customer',
+              customerEmail: user.email || '', description: 'SH7NA PUBG UC order ' + s.order_no,
+              webhookUrl: siteUrl() + '/api/webhooks/sha7nawy',
+            });
+          } catch (e) {
+            console.error('gateway create failed', e.code || e.message);
+            if (e.message === 'GATEWAY_AMOUNT_LIMIT') fail('GATEWAY_AMOUNT_LIMIT');
+            if (e.message === 'GATEWAY_CONFIG_ERROR') fail('GATEWAY_CONFIG_ERROR');
+            fail('GATEWAY_ERROR');
+          }
+          if (!made || !made.transactionRef) fail('GATEWAY_ERROR');
+          await sb.rpc('api_gateway_attach', {
+            payment_id: s.payment_id,
+            transaction_ref: made.transactionRef,
+            provider_message: made.message || '',
+            provider_transaction_id: made.providerTransactionId || '',
+          });
+          return { reference: made.transactionRef, amount: s.amount, currency: s.currency,
+            wallet_method: s.wallet_method, wallet_number: s.wallet_number, message: made.message || '' };
         },
         'GET notifications': () => sb.rpc('api_notifications', { user: uid }),
         'POST notifications/read': () => sb.rpc('api_notifications_read', { user: uid }),
