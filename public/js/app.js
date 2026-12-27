@@ -75,12 +75,23 @@ review:async()=>{const p=product(S.pkg);if(!p||!S.pid){go('/',true);return null}
   return head('مراجعة الطلب','/order/'+p.id)+jp(0)+`<div class="cd">${rows([['اللعبة','ببجي موبايل'],['الباقة',esc(p.name)],['كمية UC',p.uc+' UC'],['Player ID',esc(S.pid)],['السعر النهائي',`<span class="yp">${E(p.price)}</span>`]])}</div><form data-f="create"><label class="row" style="margin-top:12px"><input type="checkbox" style="width:auto;margin:0" required> أؤكد أن الـ ID صحيح ولا يمكن استرداد شحن أُرسل لحساب خاطئ</label><button class="btn g">تأكيد الطلب والانتقال للدفع</button></form>${link('/order/'+p.id,'تعديل البيانات','btn o')}`},
 pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
   if(!['pending','failed'].includes(o.payment_status)||o.order_state!=='active'){go('/result/'+o.order_no,true);return null}
-  const m=S.cat.methods,v=S.cat.settings.vodafone||{};
-  let h=head('الدفع','/orders')+jp(1)+`<div class="cd">${rows([['رقم الطلب',o.order_no],['الباقة',o.uc+' UC'],['المبلغ المطلوب',`<span class="yp">${E(o.price)}</span>`]])}</div>`;
+  const m=S.cat.methods;
+  const charge=Math.round(Number(o.price));
+  let h=head('الدفع','/orders')+jp(1)+`<div class="cd">${rows([['رقم الطلب',o.order_no],['الباقة',o.uc+' UC'],['سعر الباقة',`<span class="yp">${E(o.price)}</span>`],['المبلغ المطلوب عبر البوابة',`<span class="yp">${E(charge)}</span>`]])}</div>`;
+  h+=`<div class="tip">بوابة Sha7nawy تقبل مبالغ صحيحة بالجنيه فقط. يتم تقريب السعر لأقرب جنيه، ويظهر مبلغ التحويل هنا قبل إنشاء العملية.</div>`;
   if(o.payment_status==='failed')h+=`<div class="warn">${I('alert',16,'#FFB020')} لم يتم تأكيد محاولة الدفع السابقة. راجع البيانات وأعد المحاولة.</div>`;
-  if(m.sha7nawy)h+=`<button class="btn g" data-a="gateway" data-x="${o.order_no}">${I('card',18)} الدفع عبر Sha7nawy Gate</button>`;
-  if(m.vodafone_cash)h+=`<h3 class="sh">فودافون كاش</h3><div class="vcd"><div class="vh"><img src="/assets/vodafone.jpg" alt="Vodafone Cash"></div><div class="vb"><div class="vr"><div><small>رقم محفظة المتجر</small><b>${esc(v.wallet)}</b></div><button class="cp" data-a="copy" data-x="${esc(v.wallet)}">${I('copy',15,'#fff')} نسخ الرقم</button></div>${v.owner?`<div class="vr"><div><small>اسم صاحب المحفظة</small><b class="ar">${esc(v.owner)}</b></div></div>`:''}<div class="vr am"><div><small>المبلغ المطلوب تحويله بالضبط</small><b>${Number(o.price).toFixed(2)} ج.م</b></div><button class="cp" data-a="copy" data-x="${Number(o.price).toFixed(2)}">${I('copy',15,'#fff')} نسخ المبلغ</button></div></div></div><div class="cd"><ol class="ins"><li>افتح «أنا فودافون»، اختر «تحويل الأموال»، وأدخل الرقم والمبلغ بالضبط.</li><li>أدخل الرقم السري داخل تطبيق فودافون الرسمي فقط.</li><li>بعد نجاح التحويل أدخل بياناته هنا.</li></ol></div><form data-f="vodafone" data-x="${o.order_no}"><label class="fl2" for="ph">رقم المحفظة التي حوّلت منها</label><input id="ph" name="sender_phone" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" required data-digits class="ltr"><label class="fl2" for="am">المبلغ الذي حوّلته (ج.م)</label><input id="am" name="amount" inputmode="decimal" required class="ltr" placeholder="${Number(o.price).toFixed(2)}"><label class="fl2" for="rf">مرجع التحويل (إن توفر)</label><input id="rf" name="ref" class="ltr" autocomplete="off" maxlength="30"><div class="warn">${I('shield',16,'#FFB020')} لن نطلب منك الرقم السري أو OTP أبدًا. إرسال البيانات لا يعني وصول المبلغ، فنتحقق منه قبل الشحن.</div><button class="btn g">إرسال بيانات الدفع</button></form>`;
-  if(!m.sha7nawy&&!m.vodafone_cash)h+=`<div class="warn">${I('alert',16,'#FFB020')} الدفع غير متاح حاليًا. طلبك محفوظ ويمكنك الدفع لاحقًا من «طلباتي».</div>`;
+  if(m.sha7nawy){
+    if(!Number.isSafeInteger(charge)||charge<5||charge>10000)h+=`<div class="warn">${I('alert',16,'#FFB020')} هذه الباقة خارج حد بوابة الدفع (من 5 إلى 10000 جنيه). اختر باقة أخرى أو تواصل مع الدعم.</div>`;
+    else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
+      <label class="fl2" for="wm">نوع المحفظة</label>
+      <select id="wm" name="wallet_method" required><option value="">اختر شبكة المحفظة</option><option value="vf_cash">فودافون كاش</option><option value="or_cash">أورنج كاش</option><option value="et_cash">اتصالات كاش</option></select>
+      <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
+      <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
+      <div class="warn">${I('shield',16,'#FFB020')} أدخل رقم المحفظة التي ستدفع منها. لا تدخل الرقم السري أو رمز OTP هنا مطلقًا.</div>
+      <button class="btn g">${I('card',18)} إنشاء عملية الدفع</button>
+    </form>`;
+  }
+  if(!m.sha7nawy)h+=`<div class="warn">${I('alert',16,'#FFB020')} الدفع غير متاح حاليًا. طلبك محفوظ ويمكنك الدفع لاحقًا من «طلباتي».</div>`;
   return h+link('/orders','إكمال لاحقًا','btn o')+`<button class="btn o danger" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`},
 /* صفحة النتيجة/المتابعة: تعرض ما في قاعدة البيانات فقط، ولا تعتبر العودة من البوابة دليلًا على الدفع */
 result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no));if(n!==NAV)return null;
@@ -89,7 +100,15 @@ result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no))
   const T={awaiting_payment:[o.payment_status==='failed'?'لم يتم تأكيد الدفع':'في انتظار الدفع',o.payment_status==='failed'?'يمكنك إعادة المحاولة من الزر بالأسفل.':o.payment_method==='sha7nawy'?'ننتظر إشعار التأكيد من البوابة. العودة من صفحة الدفع لا تعني أن الدفع تم.':'لم يصلنا دفع لهذا الطلب بعد.'],
     review:['قيد المراجعة','نتحقق من طلبك. لا تحوّل المبلغ مرة أخرى.'],paid:['تم تأكيد الدفع','طلبك في قائمة الشحن. لم يتم الشحن بعد.'],preparing:['جارٍ تجهيز الشحن','نجهّز شحن UC إلى حسابك.'],cancelled:['تم إلغاء الطلب',''],rejected:['الطلب مرفوض','تواصل مع الدعم برقم الطلب.']}[o.status];
   const col=STATUS[o.status][1],bad=['cancelled','rejected'].includes(o.status);
-  return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p></div>${details(o)}
+  const gatewayPayment=(o.payments||[]).filter(p=>p.method==='sha7nawy').slice(-1)[0];
+  const gatewayInfo=gatewayPayment?`<div class="cd"><h3 class="sh">تفاصيل الدفع عبر Sha7nawy Gate</h3>${rows([
+    ['حالة العملية',gatewayPayment.status==='paid'?'تم تأكيد الدفع':gatewayPayment.status==='failed'?'لم تكتمل العملية':'في انتظار التأكيد'],
+    ['رقم مرجع الدفع',gatewayPayment.transaction_ref||'قيد الإنشاء'],
+    ['المحفظة',({vf_cash:'فودافون كاش',or_cash:'أورنج كاش',et_cash:'اتصالات كاش'})[gatewayPayment.provider_method]||'محفظة إلكترونية'],
+    ['رقم المحفظة',gatewayPayment.sender_phone||'—'],
+    ['مبلغ التحويل',E(gatewayPayment.amount)+' ج.م'],
+  ])}${gatewayPayment.provider_message?`<div class="tip">${esc(gatewayPayment.provider_message)}</div>`:gatewayPayment.status==='pending'?'<div class="tip">افتح تطبيق المحفظة واتبع تعليمات بوابة الدفع لإكمال العملية. لا تشارك الرقم السري أو OTP مع أي شخص.</div>':''}</div>`:'';
+  return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p></div>${details(o)}${gatewayInfo}
   ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع'):''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
 track:async()=>head('متابعة الطلب')+`<form data-f="track"><label class="fl2" for="on">رقم الطلب</label><input id="on" name="order_no" class="ltr" placeholder="SH7NA-100001" required><button class="btn g">عرض الحالة</button></form>${link('/orders','كل طلباتي','btn o')}`,
 orders:async()=>{const l=await api('orders');return head('طلباتي')+(l.length?l.map(o=>`<a class="cd row sp" href="/result/${o.order_no}" data-link><div><h3>${esc(o.product_name)}</h3><p><span class="yp">${E(o.price)}</span></p><p style="font-size:12px">${o.order_no} · ${D(o.created_at)}</p></div>${badge(o.status)}</a>`).join(''):`<div class="cd" style="text-align:center">${I('list',36,'var(--mu)')}<p style="margin-top:8px">لا توجد طلبات بعد. اشحن لعبتك الأولى!</p>${link('/','عرض الباقات')}</div>`)+link('/track','متابعة طلب برقمه','btn o')},
@@ -149,11 +168,12 @@ const ACT={
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
 
   cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
-  gateway:async no=>{const r=await api('pay/gateway',{order_no:no});location.assign(r.payment_url)},'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
+  'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
   create:async()=>{const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});S.pkg=S.key=null;go('/pay/'+o.order_no,true)},
   vodafone:async(d,f)=>{await api('pay/vodafone',{...d,order_no:f.dataset.x});go('/result/'+f.dataset.x,true)},
+  gateway:async(d,f)=>{await api('pay/gateway',{order_no:f.dataset.x,wallet_method:d.wallet_method,wallet_number:d.wallet_number});toast('تم إنشاء عملية الدفع','انتقلنا إلى تفاصيل العملية، وحالة الدفع تُحدّث بعد تحقق البوابة.',true);go('/result/'+f.dataset.x,true)},
   track:async d=>{let n=d.order_no.trim().toUpperCase();if(/^\d+$/.test(n))n='SH7NA-'+n;go('/result/'+encodeURIComponent(n))},
   login:async d=>{setSession(await authCall('token?grant_type=password',d));await afterLogin()},
   signup:async d=>{const email=String(d.email||'').trim().toLowerCase();await authCall('signup',{email,password:d.password,data:{name:d.name},options:{emailRedirectTo:location.origin+'/'} });toast('تم إنشاء الحساب','افتح رسالة التأكيد في بريدك واضغط رابط التأكيد، ثم ارجع لتسجيل الدخول.',true);go('/login',true)},
