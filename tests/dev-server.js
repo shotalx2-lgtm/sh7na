@@ -19,7 +19,7 @@ const sql = (query, vars = {}) => new Promise((resolve, reject) => {
 const testSecret = 'test-only-secret';
 const testPayments = new Map();
 const testProvider = {
-  name: 'sha7nawy', status: () => ({ implemented: true, configured: true }), isReady: () => true,
+  name: 'sha7nawy', status: () => ({ implemented: true, configured: true, liveEnabled: true }), isReady: () => true, isLiveEnabled: () => true,
   async createPayment(o) {
     const transactionRef = 'TEST-' + o.paymentId;
     testPayments.set(transactionRef, {
