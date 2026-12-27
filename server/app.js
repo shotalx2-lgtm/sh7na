@@ -26,6 +26,7 @@ const ERRORS = {
   GATEWAY_NOT_CONNECTED: [503, 'بوابة الدفع غير مربوطة بعد.'],
   GATEWAY_AMOUNT_LIMIT: [400, 'البوابة تقبل مبالغ صحيحة من 5 إلى 10000 جنيه فقط.'],
   GATEWAY_ATTEMPT_EXISTS: [409, 'توجد عملية دفع قائمة لهذا الطلب ببيانات محفظة مختلفة. تابع العملية الحالية أولًا.'],
+  GATEWAY_TEST_REQUIRED: [403, 'الدفع الحقيقي متوقف حتى اكتمال الاختبار وموافقة إدارة المتجر.'],
   GATEWAY_CONFIG_ERROR: [503, 'إعدادات البوابة غير مكتملة. تواصل مع إدارة المتجر.'],
   GATEWAY_ERROR: [502, 'تعذر الاتصال ببوابة الدفع. حاول لاحقًا.'],
   TOO_LARGE: [413, 'الملف أكبر من المسموح.'],
@@ -147,7 +148,7 @@ function createHandler({ provider = sha7nawy } = {}) {
         const c = await sb.rpc('api_catalog', {});
         c.methods = {
           vodafone_cash: Boolean(c.settings.vodafone && c.settings.vodafone.enabled && c.settings.vodafone.wallet),
-          sha7nawy: Boolean(c.settings.gateway && c.settings.gateway.enabled && provider.isReady()),
+          sha7nawy: Boolean(c.settings.gateway && c.settings.gateway.enabled && provider.isLiveEnabled && provider.isLiveEnabled()),
         };
         return send(res, 200, c);
       }
@@ -170,7 +171,8 @@ function createHandler({ provider = sha7nawy } = {}) {
         'POST orders/cancel': () => sb.rpc('api_cancel_order', { user: uid, order_no: orderNo }),
         'POST pay/vodafone': () => sb.rpc('api_submit_vodafone', { user: uid, ...pick(body, ['order_no', 'sender_phone', 'amount', 'ref']) }),
         'POST pay/gateway': async () => {
-          if (!provider.isReady() || !siteUrl()) fail('GATEWAY_NOT_CONNECTED');
+          if (!provider.isLiveEnabled || !provider.isLiveEnabled()) fail('GATEWAY_TEST_REQUIRED');
+          if (!siteUrl()) fail('GATEWAY_NOT_CONNECTED');
           const walletMethod = String(body.wallet_method || '');
           const walletNumber = String(body.wallet_number || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/\D/g, '');
           if (!['vf_cash', 'or_cash', 'et_cash'].includes(walletMethod)) fail('BAD_INPUT');
@@ -234,7 +236,11 @@ function createHandler({ provider = sha7nawy } = {}) {
         'GET admin/payments': () => sb.rpc('admin_payments', { admin: uid }),
         'GET admin/settings': async () => ({ settings: await sb.rpc('admin_settings', { admin: uid }), gateway: provider.status(),
           webhookUrl: siteUrl() ? siteUrl() + '/api/webhooks/sha7nawy' : '' }),
-        'POST admin/settings': () => sb.rpc('admin_save_setting', { admin: uid, key: String(body.key), value: body.value }),
+        'POST admin/settings': async () => {
+          if (String(body.key) === 'gateway' && body.value && body.value.enabled === true &&
+              (!provider.isLiveEnabled || !provider.isLiveEnabled())) fail('GATEWAY_TEST_REQUIRED');
+          return sb.rpc('admin_save_setting', { admin: uid, key: String(body.key), value: body.value });
+        },
         'GET admin/tickets': () => sb.rpc('admin_tickets', { admin: uid }),
         'POST admin/tickets': () => sb.rpc('admin_reply_ticket', { admin: uid, ...pick(body, ['id', 'reply']) }),
         'GET admin/log': () => sb.rpc('admin_log', { admin: uid }),
