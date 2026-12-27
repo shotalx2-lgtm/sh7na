@@ -6,4 +6,4 @@ sh tests/pg.sh >/dev/null
 node scripts/build.js >/dev/null
 TEST_PROVIDER=1 node tests/dev-server.js >/tmp/sh7na-dev.log 2>&1 &
 S=$!; trap 'kill $S' EXIT; sleep 1
-node --test tests/api.test.js
+node --test tests/api.test.js tests/sha7nawy-provider.test.js
