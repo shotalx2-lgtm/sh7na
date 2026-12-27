@@ -137,6 +137,42 @@ test('16-17 إشعارات البوابة: غير صحيح، مبلغ مختلف
   assert.equal(after.history.filter(h => h.field === 'payment_status' && h.new === 'paid').length, 1);
 });
 
+test('استعلام معلومات العملية هو الذي يؤكد الدفع بعد مطابقة جميع البيانات', async () => {
+  const o = (await create(alice)).data;
+  const started = await call('/api/pay/gateway', { token: alice.access_token, body: {
+    order_no: o.order_no, wallet_method: 'vf_cash', wallet_number: '01012345678',
+  } });
+  assert.equal(started.status, 200);
+  const payment = q(`select json_build_object('reference',transaction_ref,'order_id',gateway_order_id) from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`);
+  const saved = JSON.parse(payment);
+  const updateInfo = patch => call('/__test/gateway-info', { body: { reference: saved.reference, ...patch } });
+
+  await updateInfo({ status: 'completed', amount: 1 });
+  let current = await get(o.order_no);
+  assert.equal(current.payment_status, 'pending', 'a mismatched provider amount cannot confirm payment');
+
+  q(`update payments set last_checked_at=now()-interval '20 seconds' where transaction_ref='${saved.reference}';`);
+  await updateInfo({ amount: 26, currency: 'EGP', method: 'vf_cash', number: '01012345678', order_id: saved.order_id });
+  current = await get(o.order_no);
+  assert.equal(current.payment_status, 'paid', 'matching server-side payment info confirms payment');
+  assert.equal(current.shipping_status, 'not_started', 'confirmed payment does not auto-ship UC');
+});
+
+test('إعادة المحاولة تستخدم نفس مرجع البوابة وتمنع تبديل المحفظة', async () => {
+  const o = (await create(alice)).data;
+  const payload = { order_no: o.order_no, wallet_method: 'or_cash', wallet_number: '01112345678' };
+  const first = await call('/api/pay/gateway', { token: alice.access_token, body: payload });
+  const second = await call('/api/pay/gateway', { token: alice.access_token, body: payload });
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.data.reference, second.data.reference);
+  const changed = await call('/api/pay/gateway', { token: alice.access_token, body: {
+    ...payload, wallet_number: '01212345678',
+  } });
+  assert.equal(changed.status, 409);
+  assert.equal(changed.data.error, 'GATEWAY_ATTEMPT_EXISTS');
+});
+
 test('فشل الدفع عبر البوابة، ووصول دفع لطلب ملغي', async () => {
   const start = async () => { const o = (await create(alice)).data; await call('/api/pay/gateway', { token: alice.access_token, body: { order_no: o.order_no, wallet_method: 'vf_cash', wallet_number: '01012345678' } });
     return { orderNo: o.order_no, transactionRef: q(`select transaction_ref from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`), amount: '26.00', currency: 'EGP' }; };
