@@ -79,6 +79,15 @@ const dist = path.join(__dirname, '..', 'dist');
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, BASE);
+    if (process.env.TEST_PROVIDER === '1' && u.pathname === '/__test/gateway-info' && req.method === 'POST') {
+      const input = JSON.parse(await body(req) || '{}');
+      const payment = testPayments.get(String(input.reference || ''));
+      if (!payment) return json(res, 404, { error: 'TEST_PAYMENT_NOT_FOUND' });
+      for (const key of ['status', 'amount', 'currency', 'method', 'number', 'order_id']) {
+        if (Object.prototype.hasOwnProperty.call(input, key)) payment[key] = input[key];
+      }
+      return json(res, 200, { ok: true });
+    }
     if (u.pathname.startsWith('/sb/')) return await supabase(req, res, u);
     if (u.pathname.startsWith('/api/')) return await api(req, res);
     let f = u.pathname === '/' ? '/index.html' : u.pathname;
