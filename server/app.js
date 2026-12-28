@@ -1,6 +1,7 @@
 'use strict';
 const sb = require('./supabase');
 const sha7nawy = require('./providers/sha7nawy');
+const coretopup = require('./providers/coretopup');
 const webPush = require('web-push');
 
 const ERRORS = {
@@ -31,6 +32,9 @@ const ERRORS = {
   GATEWAY_TEST_REQUIRED: [403, 'الدفع الحقيقي متوقف حتى اكتمال الاختبار وموافقة إدارة المتجر.'],
   GATEWAY_CONFIG_ERROR: [503, 'إعدادات البوابة غير مكتملة. تواصل مع إدارة المتجر.'],
   GATEWAY_ERROR: [502, 'تعذر الاتصال ببوابة الدفع. حاول لاحقًا.'],
+  CORETOPUP_NOT_CONFIGURED: [503, 'ربط CoreTopUp غير مكتمل.'],
+  CORETOPUP_TEST_ONLY: [403, 'هذا الإجراء متاح في وضع الاختبار فقط.'],
+  CORETOPUP_PROVIDER_ERROR: [502, 'تعذر إكمال طلب الاختبار من CoreTopUp.'],
   TOO_LARGE: [413, 'الملف أكبر من المسموح.'],
   DB_ERROR: [500, 'حدث خطأ. حاول مرة أخرى.'],
 };
@@ -268,6 +272,17 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
       }
       if (!sb.configured()) fail('NOT_CONFIGURED');
       if (route === 'POST webhooks/sha7nawy') return await handleWebhook(req, res, provider, pushClient);
+      if (route === 'POST webhooks/coretopup') {
+        if (!coretopup.ready() || !coretopup.isTest()) fail('CORETOPUP_NOT_CONFIGURED');
+        const raw = await readRaw(req, 100000);
+        const verified = coretopup.verifyWebhook(raw, req.headers);
+        if (!verified.valid) return send(res, 401, { ok: false, error: 'invalid_signature' });
+        let event;
+        try { event = JSON.parse(raw.toString('utf8')); } catch { return send(res, 400, { ok: false, error: 'invalid_json' }); }
+        if (!event || event.event !== 'order.update' || !event.order_id || !['completed','pending_review','processing','failed'].includes(event.status))
+          return send(res, 400, { ok: false, error: 'invalid_event' });
+        return send(res, 200, { ok: true, accepted: true, order_id: String(event.order_id), status: event.status });
+      }
 
       if (route === 'GET push/config') {
         const cfg = await sb.rpc('api_push_config', {});
@@ -379,6 +394,57 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
       // ===== الإدارة: قاعدة البيانات تتحقق من الصلاحية في كل دالة =====
       const q = k => u.searchParams.get(k) || '';
       const admin = {
+        'GET admin/coretopup/status': async () => { await sb.rpc('admin_stats', { admin: uid }); return coretopup.status(); },
+        'GET admin/coretopup/products': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          try { return await coretopup.products(q('game')); }
+          catch (error) { console.warn('CoreTopUp products failed', error.code || error.message); fail(error.message === 'CORETOPUP_NOT_CONFIGURED' ? error.message : 'CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'GET admin/coretopup/balance': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          try { return await coretopup.balance(); }
+          catch (error) { console.warn('CoreTopUp balance failed', error.code || error.message); fail(error.message === 'CORETOPUP_NOT_CONFIGURED' ? error.message : 'CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'POST admin/coretopup/validate': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          if (!coretopup.isTest()) fail('CORETOPUP_TEST_ONLY');
+          if (!body.game || !/^\\d{1,30}$/.test(String(body.player_id || ''))) fail('BAD_INPUT');
+          try { return await coretopup.validate(body.game, body.player_id, body.zone_id ? { zone_id: String(body.zone_id) } : {}); }
+          catch (error) { console.warn('CoreTopUp validation failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'POST admin/coretopup/test-order': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          if (!coretopup.isTest()) fail('CORETOPUP_TEST_ONLY');
+          if (!body.game || !body.sku || !/^\\d{1,30}$/.test(String(body.player_id || ''))) fail('BAD_INPUT');
+          const reference = String(body.client_reference_id || ('sh7na-test-' + require('node:crypto').randomUUID())).slice(0,64);
+          try {
+            return await coretopup.createOrder({
+              game: String(body.game), sku: String(body.sku), player_id: String(body.player_id),
+              ...(body.zone_id ? { zone_id: String(body.zone_id) } : {}),
+              client_reference_id: reference,
+              ...(body.max_price !== undefined ? { max_price: Number(body.max_price) } : {}),
+            });
+          } catch (error) { console.warn('CoreTopUp test order failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'GET admin/coretopup/order': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          if (!q('order_id')) fail('BAD_INPUT');
+          try { return await coretopup.getOrder(q('order_id')); }
+          catch (error) { console.warn('CoreTopUp order lookup failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'GET admin/coretopup/pending': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          try { return await coretopup.pendingOrders(); }
+          catch (error) { console.warn('CoreTopUp pending orders failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+        },
+        'POST admin/coretopup/webhook': async () => {
+          await sb.rpc('admin_stats', { admin: uid });
+          if (!coretopup.isTest()) fail('CORETOPUP_TEST_ONLY');
+          const callback = siteUrl() + '/api/webhooks/coretopup';
+          if (!siteUrl()) fail('CORETOPUP_NOT_CONFIGURED');
+          try { return await coretopup.setWebhook(callback); }
+          catch (error) { console.warn('CoreTopUp webhook registration failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+        },
         'GET admin/stats': () => sb.rpc('admin_stats', { admin: uid }),
         'GET admin/orders': () => sb.rpc('admin_orders', { admin: uid, q: q('q'), status: q('status') }),
         'GET admin/order': () => sb.rpc('admin_order', { admin: uid, order_no: q('order_no') }),
