@@ -12,6 +12,15 @@ function env() {
   };
 }
 
+function parseWebhookTimestamp(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return NaN;
+  if (/^\\d{10}$/.test(raw)) return Number(raw) * 1000;
+  if (/^\\d{13}$/.test(raw)) return Number(raw);
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
 function normalizeInfo(data, envelope) {
   const d = data && typeof data === 'object' ? data : {};
   return {
@@ -80,8 +89,8 @@ module.exports = {
       implemented: true,
       configured: Boolean(validBase && e.publicKey && e.secretKey),
       liveEnabled: process.env.SHA7NAWY_ENABLE_LIVE === 'true',
-      webhookImplemented: false,
-      verificationMode: 'server-side-payment-info',
+      webhookImplemented: true,
+      verificationMode: 'strict-v2-composite-hmac-sha256',
     };
   },
 
@@ -138,9 +147,74 @@ module.exports = {
     return normalizeInfo(data, envelope);
   },
 
-  // Webhook HMAC canonical bytes are not sufficiently specified by the supplied
-  // integration package. Never accept a webhook until the provider confirms them.
-  parseWebhook() {
-    return { signatureValid: false, eventId: null, status: 'pending', payload: {} };
+  // Sha7nawy Gate WooCommerce v2.0 defines:
+  // reference|number|(float)amount|method|status, HMAC-SHA256, hexadecimal digest.
+  // Delivery ID and timestamp headers are additionally required for replay control.
+  parseWebhook(rawBody, headers = {}) {
+    const get = name => String(headers[String(name).toLowerCase()] || '').trim();
+    const signature = get('x-sha7nawy-signature-256').toLowerCase();
+    const deliveryId = get('x-sha7nawy-delivery');
+    const timestampText = get('x-sha7nawy-timestamp');
+    const eventHeader = get('x-sha7nawy-event');
+
+    let body;
+    try { body = JSON.parse(Buffer.from(rawBody).toString('utf8')); } catch {
+      return { signatureValid: false, eventId: deliveryId || null, payload: {} };
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return { signatureValid: false, eventId: deliveryId || null, payload: {} };
+    }
+    const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
+      ? body.data : body;
+    const eventName = String(body.event || eventHeader || '');
+    const reference = String(data.reference || data.ref_code || '');
+    const number = String(data.number || '');
+    const method = String(data.method || '');
+    const status = String(data.status || '').toLowerCase();
+    const amountValue = Number(data.amount);
+    const timestamp = parseWebhookTimestamp(timestampText);
+    const now = Date.now();
+    const timestampValid = Number.isFinite(timestamp) && Math.abs(now - timestamp) <= 5 * 60 * 1000;
+    const eventValid = (eventName === 'transaction.completed' && ['completed', 'paid'].includes(status))
+      || (eventName === 'transaction.rejected' && ['rejected', 'failed'].includes(status));
+    const requiredFieldsValid = Boolean(
+      /^[A-Za-z0-9_-]{4,160}$/.test(reference) &&
+      PHONE_RE.test(number) &&
+      ALLOWED_METHODS.has(method) &&
+      Number.isFinite(amountValue) && amountValue >= 5 && amountValue <= 10000 &&
+      ['completed', 'paid', 'rejected', 'failed'].includes(status) &&
+      /^[A-Za-z0-9._:-]{6,200}$/.test(deliveryId)
+    );
+
+    let signatureValid = false;
+    if (requiredFieldsValid && timestampValid && eventValid && /^[a-f0-9]{64}$/.test(signature)) {
+      // PHP's (float) string conversion used by the vendor's canonical builder
+      // corresponds to Number#toString for the gateway's supported EGP range.
+      const amount = String(amountValue);
+      const canonical = [reference, number, amount, method, status].join('|');
+      const expected = require('node:crypto')
+        .createHmac('sha256', env().secretKey)
+        .update(canonical, 'utf8')
+        .digest();
+      const supplied = Buffer.from(signature, 'hex');
+      signatureValid = supplied.length === expected.length
+        && require('node:crypto').timingSafeEqual(expected, supplied);
+    }
+
+    return {
+      signatureValid,
+      eventId: deliveryId || null,
+      eventName,
+      reference,
+      orderId: String(data.order_id || ''),
+      amount: Number.isFinite(amountValue) ? String(amountValue) : '',
+      currency: String(data.currency || ''),
+      method,
+      number,
+      status,
+      providerTransactionId: String(data.transaction_id || data.provider_transaction_id || ''),
+      payload: data,
+      timestamp,
+    };
   },
 };
