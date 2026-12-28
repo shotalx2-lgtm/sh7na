@@ -240,7 +240,7 @@ const offline=()=>$('#off').hidden=navigator.onLine;addEventListener('online',()
 (async function start(){theme(S.prefs.th);offline();
   const h=new URLSearchParams(location.hash.slice(1));
   if(h.get('access_token')){setSession(Object.fromEntries(h));history.replaceState({},'',h.get('type')==='recovery'?'/reset':'/');try{const u=await authCall('user',undefined,'GET',SESSION.access_token);SESSION.email=u.email;store.set('sh7na.session',SESSION)}catch(e){}}
-  if(!SESSION){try{setSession(await authCall('signup',{}));}catch(e){console.error('guest session failed',e);app().innerHTML=problem('تعذر بدء جلسة الزائر. تأكد من تفعيل الدخول المجهول ثم أعد المحاولة.');return}}
+  if(!SESSION){try{setSession(await authCall('signup',{}));}catch(e){console.error('guest session failed',e);app().innerHTML=problem('تعذر بدء جلسة الزائر. تحقق من اتصال المتجر ثم أعد المحاولة.');const failedSplash=$('#sp');if(failedSplash){failedSplash.classList.add('out');setTimeout(()=>failedSplash.remove(),350)}return}}
   if(SESSION)api('me').then(m=>{S.me=m;if(!route().length)render()}).catch(()=>{});
   await render();
   const sp=$('#sp');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),350)}
