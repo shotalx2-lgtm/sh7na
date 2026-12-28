@@ -148,9 +148,6 @@ async function pushOrderChange(before, after, pushClient = webPush) {
   } else if (before.payment_status !== after.payment_status && after.payment_status === 'failed') {
     kind = 'problem'; title = 'تعذر تأكيد الدفع';
     message = 'لم تكتمل عملية الدفع للطلب ' + no + '. افتح طلبك لمعرفة التفاصيل.';
-  } else if (false && before.shipping_status !== after.shipping_status && after.shipping_status === 'preparing') {
-    kind = 'preparing'; title = 'جارٍ تجهيز الشحن';
-    message = 'بدأنا تجهيز شحن ' + after.uc + ' UC للطلب ' + no + '.';
   } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'shipped') {
     kind = 'shipped'; title = 'تم شحن UC بنجاح';
     message = 'اكتمل شحن ' + after.uc + ' UC إلى حسابك. رقم الطلب ' + no + '.';
