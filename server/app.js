@@ -202,7 +202,7 @@ async function handleWebhook(req, res, provider, pushClient = webPush) {
   if (pushCase && ev.signatureValid === true) {
     await pushPaymentReference(ev.reference, pushCase[0], {
       title: pushCase[1], body: pushCase[2], url: '/orders',
-      tag: 'payment-' + String(ev.reference).slice(0, 40),
+      tag: 'payment-' + String(ev.reference).slice(0, 40), type: pushCase[0],
     }, pushClient);
   }
   const status = out.result === 'invalid_signature' ? 401
