@@ -264,11 +264,14 @@ test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل �
   const subscribe = (who, endpoint) => call('/api/push/subscribe', { token: who.access_token, body: {
     subscription: { endpoint, expirationTime: null, keys: { p256dh: 'test-public-key-material-123456789', auth: 'test-auth-secret-1234' } },
   } });
+  const charlie = await signup('charlie@test.local');
   const aEndpoint = 'https://push.example.test/subscription/alice-0001';
-  const bEndpoint = 'https://push.example.test/subscription/bob-0001';
+  const bEndpoint = 'https://push.example.test/subscription/boss-0001';
+  const cEndpoint = 'https://push.example.test/subscription/charlie-no-order';
   assert.equal((await subscribe(alice, aEndpoint)).status, 200);
   await create(boss, '5123456789');
   assert.equal((await subscribe(boss, bEndpoint)).status, 200);
+  assert.equal((await subscribe(charlie, cEndpoint)).status, 200, 'a subscribed customer can receive announcements before their first order');
   assert.equal((await subscribe(alice, 'bad-endpoint')).status, 400);
   assert.equal((await subscribe(alice, aEndpoint)).status, 200, 'same account may refresh its device subscription');
   assert.equal((await subscribe(boss, aEndpoint)).status, 409, 'a different account cannot take an existing device endpoint');
@@ -280,8 +283,8 @@ test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل �
   }});
   assert.equal(sent.status, 200);
   const delivered = (await call('/__test/push-sent')).data.deliveries;
-  assert.equal(delivered.length, 2);
-  assert.deepEqual(new Set(delivered.map(x => x.endpoint)), new Set([aEndpoint,bEndpoint]));
+  assert.equal(delivered.length, 3);
+  assert.deepEqual(new Set(delivered.map(x => x.endpoint)), new Set([aEndpoint,bEndpoint,cEndpoint]));
   assert.ok(delivered.every(x => x.payload.title === 'إشعار Push تجريبي' && x.payload.url === '/notifications'));
 
   assert.equal((await call('/api/push/unsubscribe', { token: alice.access_token, body: { endpoint: aEndpoint } })).status, 200);
@@ -291,6 +294,6 @@ test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل �
   }});
   assert.equal(second.status, 200);
   const remaining = (await call('/__test/push-sent')).data.deliveries;
-  assert.equal(remaining.length, 1);
-  assert.equal(remaining[0].endpoint, bEndpoint);
+  assert.equal(remaining.length, 2);
+  assert.deepEqual(new Set(remaining.map(x => x.endpoint)), new Set([bEndpoint,cEndpoint]));
 });
