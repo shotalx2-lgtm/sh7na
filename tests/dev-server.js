@@ -36,7 +36,21 @@ const testProvider = {
   parseWebhook(raw, headers) {
     const mac = crypto.createHmac('sha256', testSecret).update(raw).digest('hex');
     if (headers['x-test-signature'] !== mac) return { signatureValid: false };
-    const b = JSON.parse(raw); return { ...b, signatureValid: true, payload: b };
+    const b = JSON.parse(raw), d = b.data || {};
+    return {
+      signatureValid: true,
+      eventId: headers['x-sha7nawy-delivery'],
+      eventName: b.event || headers['x-sha7nawy-event'],
+      reference: d.reference || '',
+      orderId: d.order_id || '',
+      amount: String(d.amount ?? ''),
+      currency: d.currency || '',
+      method: d.method || '',
+      number: d.number || '',
+      status: d.status || '',
+      providerTransactionId: d.transaction_id || '',
+      payload: d,
+    };
   },
 };
 const api = createHandler(process.env.TEST_PROVIDER === '1' ? { provider: testProvider } : {});
