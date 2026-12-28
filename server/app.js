@@ -98,7 +98,7 @@ async function sendPushSubscriptions(subscriptions, payload, pushClient = webPus
         await pushClient.sendNotification({
           endpoint: item.endpoint,
           keys: { p256dh: item.p256dh, auth: item.auth },
-        }, JSON.stringify(({ttl: _ttl=86400, ...message}) => message)(payload), { TTL: Number(payload.ttl)||86400, urgency: 'high' });
+        }, (()=>{const {ttl: _ttl=86400, ...message}=payload;return JSON.stringify(message)})(), { TTL: Number(payload.ttl)||86400, urgency: 'high' });
         sent++;
       } catch (error) {
         if (error && [404, 410].includes(error.statusCode)) {
