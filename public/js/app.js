@@ -175,7 +175,7 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{
     const all=await api('notifications'),ids=all.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
-    const important=all.filter(x=>['paid','shipped','cancelled','problem','support'].includes(x.type));
+    const important=all.filter(x=>['paid','shipped','cancelled','problem','support','announcement'].includes(x.type));
     if(S.nl&&!document.hidden){
       const fresh=important.filter(x=>(Number(x.id)||0)>S.seen).reverse();
       for(const x of fresh){
