@@ -19,34 +19,34 @@ create trigger notification_campaigns_no_truncate
   for each statement execute function public.forbid_change();
 
 create function public.admin_notifications(p jsonb)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
+returns jsonb language plpgsql stable security definer set search_path = '' as $
 begin
-  perform require_admin(p);
-  return jsonb_build_object(
-    'customer_count', (select count(distinct customer_id) from orders where customer_id is not null),
-    'campaigns', (select coalesce(jsonb_agg(to_jsonb(x) order by x.id desc), '[]'::jsonb)
+  perform public.require_admin(p);
+  return pg_catalog.jsonb_build_object(
+    'customer_count', (select count(distinct customer_id) from public.orders where customer_id is not null),
+    'campaigns', (select coalesce(pg_catalog.jsonb_agg(pg_catalog.to_jsonb(x) order by x.id desc), '[]'::jsonb)
       from (select id, title, body, recipient_count, created_at
-        from notification_campaigns order by id desc limit 50) x)
+        from public.notification_campaigns order by id desc limit 50) x)
   );
 end $$;
 
 create function public.admin_send_notification(p jsonb)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = '' as $
 declare
   who text := require_admin(p);
-  request_id uuid;
+  request_id pg_catalog.uuid;
   title_text text := trim(coalesce(p->>'title',''));
   body_text text := trim(coalesce(p->>'body',''));
   recipient_total integer := 0;
-  c notification_campaigns;
+  c public.notification_campaigns;
 begin
   if coalesce(p->>'request_key','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      or length(title_text) not between 1 and 80 or length(body_text) not between 1 and 500 then
     raise exception 'BAD_INPUT';
   end if;
   request_id := (p->>'request_key')::uuid;
-  perform pg_advisory_xact_lock(hashtext(request_id::text));
-  select * into c from notification_campaigns where request_key = request_id;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(request_id::text));
+  select * into c from public.notification_campaigns where request_key = request_id;
   if found then
     return jsonb_build_object('ok', true, 'duplicate', true, 'recipient_count', c.recipient_count, 'campaign_id', c.id);
   end if;
@@ -58,11 +58,11 @@ begin
 
   if recipient_total = 0 then raise exception 'NO_RECIPIENTS'; end if;
 
-  insert into notification_campaigns(request_key, title, body, recipient_count, created_by)
+  insert into public.notification_campaigns(request_key, title, body, recipient_count, created_by)
     values (request_id, title_text, body_text, recipient_total, (p->>'admin')::uuid)
     returning * into c;
 
-  perform admin_audit(p, 'send_notification', c.id::text,
+  perform public.admin_audit(p, 'send_notification', c.id::text,
     jsonb_build_object('title', title_text, 'recipient_count', recipient_total));
   return jsonb_build_object('ok', true, 'duplicate', false, 'recipient_count', recipient_total, 'campaign_id', c.id);
 end $$;
