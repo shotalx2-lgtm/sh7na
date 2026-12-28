@@ -106,9 +106,55 @@ test('retrieves payment info with secret key and normalizes provider fields', as
   assert.equal(info.number, '01012345678');
 });
 
-test('rejects untrusted webhook until Sha7nawy canonical HMAC is confirmed', () => {
-  const parsed = provider.parseWebhook(Buffer.from('{"status":"completed"}'), {
-    'x-sha7nawy-signature-256': 'not-a-signature',
+test('accepts the exact Sha7nawy v2 canonical HMAC with a fresh delivery timestamp', () => {
+  const payload = {
+    event: 'transaction.completed',
+    data: {
+      reference: 'REF-123456',
+      number: '01012345678',
+      amount: 26,
+      method: 'vf_cash',
+      status: 'completed',
+      currency: 'EGP',
+      order_id: 'ORD-SH7NA-100001',
+      transaction_id: 'TX-1',
+    },
+  };
+  const raw = Buffer.from(JSON.stringify(payload));
+  const canonical = 'REF-123456|01012345678|26|vf_cash|completed';
+  const signature = require('node:crypto').createHmac('sha256', 'secret-test-key').update(canonical).digest('hex');
+  const parsed = provider.parseWebhook(raw, {
+    'x-sha7nawy-signature-256': signature,
+    'x-sha7nawy-delivery': 'delivery-0001',
+    'x-sha7nawy-timestamp': String(Math.floor(Date.now() / 1000)),
+    'x-sha7nawy-event': 'transaction.completed',
   });
-  assert.equal(parsed.signatureValid, false);
+  assert.equal(parsed.signatureValid, true);
+  assert.equal(parsed.eventId, 'delivery-0001');
+  assert.equal(parsed.reference, 'REF-123456');
+  assert.equal(parsed.amount, '26');
+  assert.equal(parsed.method, 'vf_cash');
+});
+
+test('rejects modified webhook data, stale timestamps, malformed signatures and missing delivery ids', () => {
+  const payload = {
+    event: 'transaction.completed',
+    data: { reference: 'REF-123456', number: '01012345678', amount: 26, method: 'vf_cash', status: 'completed', currency: 'EGP' },
+  };
+  const raw = Buffer.from(JSON.stringify(payload));
+  const canonical = 'REF-123456|01012345678|26|vf_cash|completed';
+  const signature = require('node:crypto').createHmac('sha256', 'secret-test-key').update(canonical).digest('hex');
+  const base = {
+    'x-sha7nawy-signature-256': signature,
+    'x-sha7nawy-delivery': 'delivery-0002',
+    'x-sha7nawy-timestamp': String(Math.floor(Date.now() / 1000)),
+    'x-sha7nawy-event': 'transaction.completed',
+  };
+  assert.equal(provider.parseWebhook(raw, base).signatureValid, true);
+  assert.equal(provider.parseWebhook(raw, { ...base, 'x-sha7nawy-timestamp': '1000000000' }).signatureValid, false);
+  assert.equal(provider.parseWebhook(raw, { ...base, 'x-sha7nawy-delivery': '' }).signatureValid, false);
+  assert.equal(provider.parseWebhook(raw, { ...base, 'x-sha7nawy-signature-256': 'invalid' }).signatureValid, false);
+
+  const changed = Buffer.from(JSON.stringify({ ...payload, data: { ...payload.data, amount: 27 } }));
+  assert.equal(provider.parseWebhook(changed, base).signatureValid, false);
 });
