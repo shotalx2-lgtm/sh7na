@@ -43,10 +43,10 @@ async function render(){
   if(PRIVATE.includes(page)&&!SESSION){return paint(n,head('جارٍ تجهيز جلسة الزائر')+loading)}
   const view=VIEWS[page];
   if(!view)return paint(n,head('الصفحة غير موجودة')+`<div class="ne"><h3>الرابط غير صحيح</h3>${link('/','العودة للرئيسية')}</div>`);
-  const slow=setTimeout(()=>{if(n===NAV)app().innerHTML=loading},180);
+  document.documentElement.classList.add('sh7na-refreshing');
   try{if(!['privacy','terms'].includes(page))await catalog(page===''||page==='packages');paint(n,await view(arg,n))}
   catch(e){if(e.code==='UNAUTHORIZED'){sessionStorage.setItem('sh7na.next',location.pathname);go('/login',true)}else paint(n,head(TITLES[page]||'')+problem(e instanceof ApiError?e.message:'تعذر تحميل الصفحة.'))}
-  finally{clearTimeout(slow)}
+  finally{if(n===NAV)document.documentElement.classList.remove('sh7na-refreshing')}
 }
 function paint(n,html){if(n!==NAV||html===null)return;const y=scrollY,key=location.pathname,same=paint.k===key;paint.k=key;app().classList.toggle('na',same);app().innerHTML=html;scrollTo(0,same?y:0)}
 
@@ -174,7 +174,7 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{const l=await api('notifications'),max=l.length?l[0].id:0;
-    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>toast(x.title,x.body,x.type==='shipped'||x.type==='paid'));
+    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>{const msg=(x.title+' '+x.body).toLowerCase();const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand)});
     const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()}catch(e){}}
 
 /* ---------- الأحداث ---------- */
@@ -217,7 +217,7 @@ const ACT={
   install:async()=>{if(!installEvt)return toast('تثبيت شحنة','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
 
-  cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
+  cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد؟ سيتم إلغاء الطلب فورًا. إذا كنت قد حوّلت المبلغ فلا تُلغِه قبل التواصل مع الدعم.','نعم، ألغِ الطلب','', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
   'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
