@@ -49,7 +49,7 @@ function showNextToast(){
   const item=toastQueue.shift(),box=$('#ts'),d=document.createElement('div');
   d.className='toast'+(item.ok?' ok':'');
   d.setAttribute('role','status');
-  const logos={vodafone:'https://play-lh.googleusercontent.com/08hq6PR9N_dxRxkai60TX5nkhwGpd__-1V9Dq9BmtBPCgyLw6U7h01yGkjr_hUInaNMDC1w1OGk4pfIyBvTMpzU%3Dw240-h480',orange:'https://play-lh.googleusercontent.com/Hr3UMkaDEQFr3LtJYVI3I4GreP0E1Lr_JfYzIzoPuFWlrJb2Qgtl7GiSjREQAUSSVDCqZHMfOuL3KKcf91Rwyg%3Dw240-h480',etisalat:'https://play-lh.googleusercontent.com/xVcGLBUPmw3esZRJJselJJYZHGsJeAnO-2ymLE67uIVZyTTMVLt6BZMAr17FmwyS2KeZ_53zOj28zD39w4a1%3Dw240-h480'};const logo=item.brand&&logos[item.brand]?`<img class="toast-brand" src="${logos[item.brand]}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';d.innerHTML=`${logo}<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
+  const logos={vodafone:'https://media.elbalad.news/2024/10/large/956/3/532.jpeg',orange:'https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg',etisalat:'https://fastly.mwm-storage.mwmcdn.com/raw_files/ece7909b-4bd0-4bc8-a70a-3a1a1322ce29'};const logo=item.brand&&logos[item.brand]?`<img class="toast-brand" src="${logos[item.brand]}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';d.innerHTML=`${logo}<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
   box.appendChild(d);
   let closed=false,dragging=false,startX=0,startY=0,dragX=0,dragY=0;
   const close=(x=0,y=-1)=>{

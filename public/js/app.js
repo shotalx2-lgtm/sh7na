@@ -85,9 +85,9 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
       <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
-        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/08hq6PR9N_dxRxkai60TX5nkhwGpd__-1V9Dq9BmtBPCgyLw6U7h01yGkjr_hUInaNMDC1w1OGk4pfIyBvTMpzU%3Dw240-h480" alt="Vodafone Cash" loading="lazy"></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/Hr3UMkaDEQFr3LtJYVI3I4GreP0E1Lr_JfYzIzoPuFWlrJb2Qgtl7GiSjREQAUSSVDCqZHMfOuL3KKcf91Rwyg%3Dw240-h480" alt="Orange Cash" loading="lazy"></span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/xVcGLBUPmw3esZRJJselJJYZHGsJeAnO-2ymLE67uIVZyTTMVLt6BZMAr17FmwyS2KeZ_53zOj28zD39w4a1%3Dw240-h480" alt="e& money" loading="lazy"></span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><img src="https://media.elbalad.news/2024/10/large/956/3/532.jpeg" alt="Vodafone Cash" loading="lazy"></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true"><img src="https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg" alt="Orange Cash" loading="lazy"></span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true"><img src="https://fastly.mwm-storage.mwmcdn.com/raw_files/ece7909b-4bd0-4bc8-a70a-3a1a1322ce29" alt="e& money" loading="lazy"></span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
       </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
@@ -116,9 +116,9 @@ result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no))
   ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع')+`<button class="btn o danger order-cancel" style="margin-top:10px" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
 track:async()=>head('متابعة الطلب')+`<form data-f="track"><label class="fl2" for="on">رقم الطلب</label><input id="on" name="order_no" class="ltr" placeholder="SH7NA-100001" required><button class="btn g">عرض الحالة</button></form>${link('/orders','كل طلباتي','btn o')}`,
 orders:async()=>{const l=await api('orders');return head('طلباتي')+(l.length?l.map(o=>`<div class="cd"><a class="row sp" href="/result/${o.order_no}" data-link style="color:inherit;text-decoration:none"><div><h3>${esc(o.product_name)}</h3><p><span class="yp">${E(o.price)}</span></p><p style="font-size:12px">${o.order_no} · ${D(o.created_at)}</p></div>${badge(o.status)}</a>${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?`<button class="btn o danger order-cancel" style="margin-top:12px;width:100%" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}</div>`).join(''):`<div class="cd" style="text-align:center">${I('list',36,'var(--mu)')}<p style="margin-top:8px">لا توجد طلبات بعد. اشحن لعبتك الأولى!</p>${link('/','عرض الباقات')}</div>`)+link('/track','متابعة طلب برقمه','btn o')},
-notifications:async()=>{S.nl=await api('notifications');const L=S.nl;if(L.some(x=>!x.read))api('notifications/read',{}).catch(()=>{});
-  const K={paid:['ok','check'],shipped:['ok','check'],cancelled:['err','x'],problem:['err','alert'],created:['wait','clock'],preparing:['info','clock'],support:['info','help']};
-  return head('الإشعارات')+(L.length?L.map(x=>{const k=K[x.type]||['info','bell'];return`<${x.order_no?`a href="/result/${x.order_no}" data-link`:'div'} class="nc k-${k[0]} ${x.read?'rd':''}"><div class="ni">${I(k[1],22,'var(--c)')}</div><div class="nb2"><h4>${esc(x.title)}</h4><p class="b">${esc(x.body)}</p><div class="nf"><span>${D(x.created_at)}</span></div></div></${x.order_no?'a':'div'}>`}).join(''):`<div class="ne"><div class="ci">${I('bell',44,'var(--mu)')}</div><h3>لا توجد إشعارات بعد</h3></div>`)},
+notifications:async()=>{const all=await api('notifications');const L=all.filter(x=>['paid','shipped','cancelled','problem','support','announcement'].includes(x.type));S.nl=L;if(L.some(x=>!x.read))api('notifications/read',{}).catch(()=>{});
+  const K={paid:['ok','check'],shipped:['ok','check'],cancelled:['err','x'],problem:['err','alert'],support:['info','help'],announcement:['info','bell']};
+  return `<section class="notifications-page">${head('الإشعارات')}<div class="notifications-intro"><b>التنبيهات المهمة فقط</b><span>الدفع والشحن والمشكلات التي تحتاج انتباهك</span></div>`+(L.length?L.map(x=>{const k=K[x.type]||['info','bell'];return`<${x.order_no?`a href="/result/${x.order_no}" data-link`:'div'} class="nc k-${k[0]} ${x.read?'rd':''}"><div class="ni">${I(k[1],22,'var(--c)')}</div><div class="nb2"><h4>${esc(x.title)}</h4><p class="b">${esc(x.body)}</p><div class="nf"><span>${D(x.created_at)}</span></div></div></${x.order_no?'a':'div'}>`}).join(''):`<div class="ne"><div class="ci">${I('bell',44,'var(--mu)')}</div><h3>لا توجد إشعارات مهمة الآن</h3><p>سنخبرك عند تأكيد الدفع أو اكتمال الشحن أو وجود مشكلة.</p></div>`)+`</section>`},
 
 /* ---------- الحساب ---------- */
 login:async()=>{go('/',true);return null},
@@ -174,22 +174,17 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{
-    const l=await api('notifications'),ids=l.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
+    const all=await api('notifications'),ids=all.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
+    const important=all.filter(x=>['paid','shipped','cancelled','problem','support','announcement'].includes(x.type));
     if(S.nl&&!document.hidden){
-      const fresh=l.filter(x=>(Number(x.id)||0)>S.seen).reverse();
+      const fresh=important.filter(x=>(Number(x.id)||0)>S.seen).reverse();
       for(const x of fresh){
-        if(!['paid','shipped','cancelled','problem','created','preparing','support'].includes(x.type))continue;
-        if(x.type==='created'){
-          const age=Date.now()-Date.parse(x.created_at||'');
-          if(!x.order_no||!Number.isFinite(age)||age<0||age>120000)continue;
-          try{const order=await api('order?order_no='+encodeURIComponent(x.order_no));if(order.order_no!==x.order_no)continue}catch(e){continue}
-        }
         const msg=(x.title+' '+x.body).toLowerCase();
         const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';
         toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand);
       }
     }
-    const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()
+    const first=!S.nl;S.nl=important;S.seen=max;if(first&&route().length===0)render()
   }catch(e){}}
 
 /* ---------- الأحداث ---------- */

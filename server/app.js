@@ -148,9 +148,6 @@ async function pushOrderChange(before, after, pushClient = webPush) {
   } else if (before.payment_status !== after.payment_status && after.payment_status === 'failed') {
     kind = 'problem'; title = 'تعذر تأكيد الدفع';
     message = 'لم تكتمل عملية الدفع للطلب ' + no + '. افتح طلبك لمعرفة التفاصيل.';
-  } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'preparing') {
-    kind = 'preparing'; title = 'جارٍ تجهيز الشحن';
-    message = 'بدأنا تجهيز شحن ' + after.uc + ' UC للطلب ' + no + '.';
   } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'shipped') {
     kind = 'shipped'; title = 'تم شحن UC بنجاح';
     message = 'اكتمل شحن ' + after.uc + ' UC إلى حسابك. رقم الطلب ' + no + '.';
@@ -163,7 +160,7 @@ async function pushOrderChange(before, after, pushClient = webPush) {
   }
   if (!kind) return 0;
   return pushUsers([after.customer_id], kind, {
-    title, body: message, url, tag: 'order-' + no + '-' + kind,
+    title, body: message, url, tag: 'order-' + no + '-' + kind, type: kind,
   }, pushClient);
 }
 
@@ -202,7 +199,7 @@ async function handleWebhook(req, res, provider, pushClient = webPush) {
   if (pushCase && ev.signatureValid === true) {
     await pushPaymentReference(ev.reference, pushCase[0], {
       title: pushCase[1], body: pushCase[2], url: '/orders',
-      tag: 'payment-' + String(ev.reference).slice(0, 40),
+      tag: 'payment-' + String(ev.reference).slice(0, 40), type: pushCase[0],
     }, pushClient);
   }
   const status = out.result === 'invalid_signature' ? 401
@@ -406,7 +403,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
             await sendPushSubscriptions(subscriptions, {
               title: String(body.title || '').slice(0, 80),
               body: String(body.body || '').slice(0, 300),
-              url: '/notifications', tag: 'announcement-' + result.campaign_id,
+              url: '/notifications', tag: 'announcement-' + result.campaign_id, type: 'announcement',
             }, pushClient);
           }
           return result;
