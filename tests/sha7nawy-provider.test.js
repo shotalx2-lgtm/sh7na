@@ -29,7 +29,7 @@ test('provider is configured but live mode stays explicitly disabled', () => {
   assert.equal(provider.status().configured, true);
   assert.equal(provider.isReady(), true);
   assert.equal(provider.isLiveEnabled(), false);
-  assert.equal(provider.status().webhookImplemented, false);
+  assert.equal(provider.status().webhookImplemented, true);
 });
 
 test('creates a direct wallet payment with public key and integer amount', async () => {
