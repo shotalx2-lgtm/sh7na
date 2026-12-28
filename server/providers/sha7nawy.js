@@ -15,8 +15,8 @@ function env() {
 function parseWebhookTimestamp(value) {
   const raw = String(value || '').trim();
   if (!raw) return NaN;
-  if (/^\\d{10}$/.test(raw)) return Number(raw) * 1000;
-  if (/^\\d{13}$/.test(raw)) return Number(raw);
+  if (/^\d{10}$/.test(raw)) return Number(raw) * 1000;
+  if (/^\d{13}$/.test(raw)) return Number(raw);
   const parsed = Date.parse(raw);
   return Number.isFinite(parsed) ? parsed : NaN;
 }
