@@ -424,7 +424,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
               client_reference_id: reference,
               ...(body.max_price !== undefined ? { max_price: Number(body.max_price) } : {}),
             });
-          } catch (error) { console.warn('CoreTopUp test order failed', error.code || error.message); fail('CORETOPUP_PROVIDER_ERROR'); }
+          } catch (error) { console.warn('CoreTopUp test order failed', error.code || error.message); return { ok: false, code: String(error.code || error.message || 'provider_error'), http_status: Number(error.httpStatus || 502) }; }
         },
         'GET admin/coretopup/order': async () => {
           await sb.rpc('admin_stats', { admin: uid });
