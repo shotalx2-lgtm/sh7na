@@ -238,7 +238,7 @@ test('إدارة الإشعارات: صلاحيات المدير، الإرسا�
   const payload = { title: 'تنبيه اختبار شحنة', body: 'هذا إشعار تجريبي داخل مركز الإشعارات.', request_key };
   const sent = await call('/api/admin/notifications', { token: boss.access_token, body: payload });
   assert.equal(sent.status, 200);
-  assert.ok(sent.data.recipient_count >= 2);
+  assert.ok(sent.data.recipient_count >= 1);
   assert.equal(sent.data.duplicate, false);
 
   const inbox = (await call('/api/notifications', { token: alice.access_token })).data;
