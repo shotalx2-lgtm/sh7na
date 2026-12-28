@@ -2,7 +2,8 @@
 /* لوحة إدارة SH7NA — الصلاحيات تُفرض على الخادم وقاعدة البيانات، لا هنا */
 const app=()=>$('#app');
 const TABS=[['','الإحصائيات'],['orders','الطلبات'],['products','الباقات'],['payments','المدفوعات'],['tickets','الدعم'],['notifications','الإشعارات'],['settings','الإعدادات'],['coretopup','CoreTopUp (اختبار)'],['log','سجل الإدارة']];
-const F={q:'',status:''};\nconst CORE={products:null,balance:null,result:null,lastOrder:''};
+const F={q:'',status:''};
+const CORE={products:null,balance:null,result:null,lastOrder:''};
 const AR={created:'إنشاء الطلب',payment_status:'حالة الدفع',shipping_status:'حالة الشحن',order_state:'حالة الطلب',active:'نشط',customer:'العميل',gateway:'بوابة الدفع',system:'النظام',
   confirm_payment:'تأكيد دفع',reject_payment:'رفض دفع',start_preparing:'بدء التجهيز',confirm_shipment:'تأكيد الشحن',review:'تعليم للمراجعة',reject:'رفض طلب',cancel:'إلغاء طلب',reactivate:'إعادة تنشيط',mark_refunded:'تسجيل استرداد',save_product:'حفظ باقة',save_setting:'حفظ إعدادات',reply_ticket:'رد دعم',send_notification:'إرسال إشعار'};
 const val=(f,v)=>!v?'-':f==='payment_status'?PAY[v]||v:f==='shipping_status'?SHIP[v]||v:f==='order_state'?({review:'قيد المراجعة',rejected:'مرفوض',cancelled:'ملغي'})[v]||AR[v]||v:(STATUS[v]||[])[0]||v;let N=0,CUR=null,PRODUCTS=[];
