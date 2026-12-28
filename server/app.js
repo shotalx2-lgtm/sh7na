@@ -1,6 +1,7 @@
 'use strict';
 const sb = require('./supabase');
 const sha7nawy = require('./providers/sha7nawy');
+const webPush = require('web-push');
 
 const ERRORS = {
   NOT_CONFIGURED: [503, 'المتجر غير مربوط بقاعدة البيانات بعد.'],
@@ -71,8 +72,103 @@ async function auth(req) {
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, String(o[k]).slice(0, 2000)]));
 const siteUrl = () => (process.env.SITE_URL || '').replace(/\/+$/, '');
+let vapidReady = false;
+async function ensureWebPushConfigured(pushClient = webPush) {
+  if (vapidReady) return true;
+  const cfg = await sb.rpc('api_push_server_config', {});
+  if (!cfg || !cfg.public_key || !cfg.private_key || !cfg.subject) return false;
+  pushClient.setVapidDetails(cfg.subject, cfg.public_key, cfg.private_key);
+  vapidReady = true;
+  return true;
+}
 
-async function handleWebhook(req, res, provider) {
+async function sendPushSubscriptions(subscriptions, payload, pushClient = webPush) {
+  if (!Array.isArray(subscriptions) || !subscriptions.length) return 0;
+  try {
+    if (!await ensureWebPushConfigured(pushClient)) return 0;
+  } catch (error) {
+    console.warn('Web Push is not configured', error && error.message);
+    return 0;
+  }
+  let sent = 0;
+  for (let i = 0; i < subscriptions.length; i += 20) {
+    const batch = subscriptions.slice(i, i + 20);
+    await Promise.all(batch.map(async item => {
+      try {
+        await pushClient.sendNotification({
+          endpoint: item.endpoint,
+          keys: { p256dh: item.p256dh, auth: item.auth },
+        }, JSON.stringify(payload), { TTL: 86400, urgency: 'high' });
+        sent++;
+      } catch (error) {
+        if (error && [404, 410].includes(error.statusCode)) {
+          await sb.rpc('api_push_remove_endpoint', { endpoint: item.endpoint }).catch(() => {});
+        } else {
+          console.warn('Web Push delivery failed', error && (error.statusCode || error.message));
+        }
+      }
+    }));
+  }
+  return sent;
+}
+
+async function pushUsers(userIds, kind, payload, pushClient = webPush) {
+  const ids = [...new Set((userIds || []).filter(Boolean))];
+  if (!ids.length) return 0;
+  try {
+    if (await sb.rpc('api_push_delivery_enabled', { kind }) !== true) return 0;
+    const subscriptions = await sb.rpc('api_push_subscriptions_for_users', { user_ids: ids });
+    return sendPushSubscriptions(subscriptions, payload, pushClient);
+  } catch (error) {
+    console.warn('Could not resolve Web Push subscribers', error && error.message);
+    return 0;
+  }
+}
+
+async function pushPaymentReference(reference, kind, payload, pushClient = webPush) {
+  if (!reference) return 0;
+  try {
+    if (await sb.rpc('api_push_delivery_enabled', { kind }) !== true) return 0;
+    const subscriptions = await sb.rpc('api_push_subscriptions_for_payment', { reference });
+    return sendPushSubscriptions(subscriptions, payload, pushClient);
+  } catch (error) {
+    console.warn('Could not resolve payment Web Push subscribers', error && error.message);
+    return 0;
+  }
+}
+
+async function pushOrderChange(before, after, pushClient = webPush) {
+  if (!before || !after || !before.customer_id || before.order_no !== after.order_no) return 0;
+  const no = after.order_no;
+  const url = '/result/' + encodeURIComponent(no);
+  let kind = '', title = '', message = '';
+  if (before.payment_status !== after.payment_status && after.payment_status === 'paid') {
+    kind = 'paid'; title = 'تم تأكيد الدفع';
+    message = 'تم تأكيد دفع طلبك ' + no + '. طلبك الآن في قائمة الشحن.';
+  } else if (before.payment_status !== after.payment_status && after.payment_status === 'failed') {
+    kind = 'problem'; title = 'تعذر تأكيد الدفع';
+    message = 'لم تكتمل عملية الدفع للطلب ' + no + '. افتح طلبك لمعرفة التفاصيل.';
+  } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'preparing') {
+    kind = 'preparing'; title = 'جارٍ تجهيز الشحن';
+    message = 'بدأنا تجهيز شحن ' + after.uc + ' UC للطلب ' + no + '.';
+  } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'shipped') {
+    kind = 'shipped'; title = 'تم شحن UC بنجاح';
+    message = 'اكتمل شحن ' + after.uc + ' UC إلى حسابك. رقم الطلب ' + no + '.';
+  } else if (before.order_state !== after.order_state && after.order_state === 'cancelled') {
+    kind = 'cancelled'; title = 'تم إلغاء الطلب';
+    message = 'تم إلغاء الطلب ' + no + '.';
+  } else if (before.order_state !== after.order_state && ['review', 'rejected'].includes(after.order_state)) {
+    kind = 'problem'; title = after.order_state === 'review' ? 'طلبك قيد المراجعة' : 'توجد مشكلة في طلبك';
+    message = 'افتح الطلب ' + no + ' لمراجعة التفاصيل أو التواصل مع الدعم.';
+  }
+  if (!kind) return 0;
+  return pushUsers([after.customer_id], kind, {
+    title, body: message, url, tag: 'order-' + no + '-' + kind,
+  }, pushClient);
+}
+
+
+async function handleWebhook(req, res, provider, pushClient = webPush) {
   if (!provider.isReady()) fail('GATEWAY_NOT_CONNECTED');
   const raw = await readRaw(req, 100000);
   let ev;
@@ -96,6 +192,18 @@ async function handleWebhook(req, res, provider) {
     provider_transaction_id: ev.providerTransactionId || '',
     payload: ev.signatureValid === true ? ev.payload || {} : { rejected: true },
   });
+  const pushCases = {
+    accepted: ['paid', 'تم تأكيد الدفع', 'تم تأكيد الدفع لعملية مرتبطة بطلبك. افتح طلباتك لمتابعة الشحن.'],
+    needs_review: ['problem', 'طلبك قيد المراجعة', 'وصل تأكيد الدفع، والطلب يحتاج إلى مراجعة من الإدارة.'],
+    failed: ['problem', 'لم تكتمل عملية الدفع', 'أبلغتنا بوابة الدفع أن العملية لم تكتمل. راجع طلبك.'],
+  };
+  const pushCase = pushCases[out.result];
+  if (pushCase && ev.signatureValid === true) {
+    await pushPaymentReference(ev.reference, pushCase[0], {
+      title: pushCase[1], body: pushCase[2], url: '/orders',
+      tag: 'payment-' + String(ev.reference).slice(0, 40),
+    }, pushClient);
+  }
   const status = out.result === 'invalid_signature' ? 401
     : ['missing_event_id','invalid_event','invalid_amount','invalid_event_data','mismatch'].includes(out.result) ? 400
     : out.result === 'unknown_transaction' ? 404 : 200;
@@ -145,7 +253,7 @@ async function uploadImage(req, admin) {
   return { url: sb.url() + '/storage/v1/object/public/store/' + name };
 }
 
-function createHandler({ provider = sha7nawy } = {}) {
+function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
   return async function handler(req, res) {
     try {
       const u = new URL(req.url, 'http://x');
@@ -158,7 +266,12 @@ function createHandler({ provider = sha7nawy } = {}) {
           : { configured: false });
       }
       if (!sb.configured()) fail('NOT_CONFIGURED');
-      if (route === 'POST webhooks/sha7nawy') return await handleWebhook(req, res, provider);
+      if (route === 'POST webhooks/sha7nawy') return await handleWebhook(req, res, provider, pushClient);
+
+      if (route === 'GET push/config') {
+        const cfg = await sb.rpc('api_push_config', {});
+        return send(res, 200, { enabled: Boolean(cfg && cfg.public_key), publicKey: cfg && cfg.public_key || '' });
+      }
 
       if (route === 'GET catalog') {
         const c = await sb.rpc('api_catalog', {});
@@ -177,13 +290,35 @@ function createHandler({ provider = sha7nawy } = {}) {
       const orderNo = body.order_no || u.searchParams.get('order_no') || '';
       const customer = {
         'GET me': () => sb.rpc('api_me', { user: uid, name: (user.user_metadata || {}).name || String(user.email || '').split('@')[0] }),
+        'POST push/subscribe': async () => {
+          const sub = body.subscription || {};
+          if (!sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) fail('BAD_INPUT');
+          return sb.rpc('api_push_subscribe', {
+            user: uid, endpoint: String(sub.endpoint),
+            p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth),
+            expiration_time: sub.expirationTime ? String(sub.expirationTime) : '',
+            user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
+          });
+        },
+        'POST push/unsubscribe': () => sb.rpc('api_push_unsubscribe', {
+          user: uid, endpoint: String(body.endpoint || ''),
+        }),
         'POST profile': () => sb.rpc('api_update_profile', { user: uid, ...pick(body, ['name']) }),
         'GET orders': () => sb.rpc('api_my_orders', { user: uid }),
         'GET order': async () => {
           const order = await sb.rpc('api_get_order', { user: uid, order_no: orderNo });
-          return syncGatewayStatus(uid, orderNo, order, provider);
+          const latest = await syncGatewayStatus(uid, orderNo, order, provider);
+          await pushOrderChange({ ...order, customer_id: uid }, { ...latest, customer_id: uid }, pushClient);
+          return latest;
         },
-        'POST orders': () => sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'idempotency_key']) }),
+        'POST orders': async () => {
+          const order = await sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'idempotency_key']) });
+          await pushUsers([uid], 'created', {
+            title: 'تم استلام طلبك', body: 'تم إنشاء الطلب ' + order.order_no + ' وهو الآن في انتظار الدفع.',
+            url: '/result/' + encodeURIComponent(order.order_no), tag: 'order-' + order.order_no + '-created',
+          }, pushClient);
+          return order;
+        },
         'POST orders/cancel': () => sb.rpc('api_cancel_order', { user: uid, order_no: orderNo }),
         'POST pay/vodafone': () => sb.rpc('api_submit_vodafone', { user: uid, ...pick(body, ['order_no', 'sender_phone', 'amount', 'ref']) }),
         'POST pay/gateway': async () => {
@@ -246,7 +381,12 @@ function createHandler({ provider = sha7nawy } = {}) {
         'GET admin/stats': () => sb.rpc('admin_stats', { admin: uid }),
         'GET admin/orders': () => sb.rpc('admin_orders', { admin: uid, q: q('q'), status: q('status') }),
         'GET admin/order': () => sb.rpc('admin_order', { admin: uid, order_no: q('order_no') }),
-        'POST admin/order': () => sb.rpc('admin_order_action', { admin: uid, ...pick(body, ['order_no', 'action', 'note']) }),
+        'POST admin/order': async () => {
+          const before = await sb.rpc('admin_order', { admin: uid, order_no: body.order_no });
+          const after = await sb.rpc('admin_order_action', { admin: uid, ...pick(body, ['order_no', 'action', 'note']) });
+          await pushOrderChange(before, after, pushClient);
+          return after;
+        },
         'GET admin/products': () => sb.rpc('admin_products', { admin: uid }),
         'POST admin/products': () => sb.rpc('admin_save_product', { admin: uid, product: body }),
         'GET admin/payments': () => sb.rpc('admin_payments', { admin: uid }),
@@ -258,7 +398,18 @@ function createHandler({ provider = sha7nawy } = {}) {
           return sb.rpc('admin_save_setting', { admin: uid, key: String(body.key), value: body.value });
         },
         'GET admin/notifications': () => sb.rpc('admin_notifications', { admin: uid }),
-        'POST admin/notifications': () => sb.rpc('admin_send_notification', { admin: uid, ...pick(body, ['title', 'body', 'request_key']) }),
+        'POST admin/notifications': async () => {
+          const result = await sb.rpc('admin_send_notification', { admin: uid, ...pick(body, ['title', 'body', 'request_key']) });
+          if (result && result.ok && !result.duplicate) {
+            const subscriptions = await sb.rpc('api_push_broadcast_subscriptions', {});
+            await sendPushSubscriptions(subscriptions, {
+              title: String(body.title || '').slice(0, 80),
+              body: String(body.body || '').slice(0, 300),
+              url: '/notifications', tag: 'announcement-' + result.campaign_id,
+            }, pushClient);
+          }
+          return result;
+        },
         'GET admin/tickets': () => sb.rpc('admin_tickets', { admin: uid }),
         'POST admin/tickets': () => sb.rpc('admin_reply_ticket', { admin: uid, ...pick(body, ['id', 'reply']) }),
         'GET admin/log': () => sb.rpc('admin_log', { admin: uid }),
