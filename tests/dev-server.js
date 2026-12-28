@@ -17,13 +17,40 @@ const sql = (query, vars = {}) => new Promise((resolve, reject) => {
 
 // بوابة وهمية للاختبار فقط (TEST_PROVIDER=1) لفحص معالجة الإشعارات. ليست واجهة Sha7nawy.
 const testSecret = 'test-only-secret';
+const testPayments = new Map();
 const testProvider = {
-  name: 'sha7nawy', status: () => ({ implemented: true, configured: true }), isReady: () => true,
-  async createPayment(o) { return { transactionRef: 'TEST-' + o.paymentId, paymentUrl: 'https://example.invalid/pay' }; },
+  name: 'sha7nawy', status: () => ({ implemented: true, configured: true, liveEnabled: true }), isReady: () => true, isLiveEnabled: () => true,
+  async createPayment(o) {
+    const transactionRef = 'TEST-' + o.paymentId;
+    testPayments.set(transactionRef, {
+      reference: transactionRef, order_id: o.orderId, amount: o.amount, currency: o.currency,
+      method: o.method, number: o.number, status: 'pending', transaction_id: 'TX-' + o.paymentId,
+    });
+    return { transactionRef, message: 'تعليمات دفع تجريبية للاختبارات فقط.' };
+  },
+  async getPaymentInfo(reference) {
+    const payment = testPayments.get(reference);
+    if (!payment) throw new Error('TEST_PAYMENT_NOT_FOUND');
+    return { ...payment };
+  },
   parseWebhook(raw, headers) {
     const mac = crypto.createHmac('sha256', testSecret).update(raw).digest('hex');
     if (headers['x-test-signature'] !== mac) return { signatureValid: false };
-    const b = JSON.parse(raw); return { ...b, signatureValid: true, payload: b };
+    const b = JSON.parse(raw), d = b.data || {};
+    return {
+      signatureValid: true,
+      eventId: headers['x-sha7nawy-delivery'],
+      eventName: b.event || headers['x-sha7nawy-event'],
+      reference: d.reference || '',
+      orderId: d.order_id || '',
+      amount: String(d.amount ?? ''),
+      currency: d.currency || '',
+      method: d.method || '',
+      number: d.number || '',
+      status: d.status || '',
+      providerTransactionId: d.transaction_id || '',
+      payload: d,
+    };
   },
 };
 const api = createHandler(process.env.TEST_PROVIDER === '1' ? { provider: testProvider } : {});
@@ -66,6 +93,15 @@ const dist = path.join(__dirname, '..', 'dist');
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, BASE);
+    if (process.env.TEST_PROVIDER === '1' && u.pathname === '/__test/gateway-info' && req.method === 'POST') {
+      const input = JSON.parse(await body(req) || '{}');
+      const payment = testPayments.get(String(input.reference || ''));
+      if (!payment) return json(res, 404, { error: 'TEST_PAYMENT_NOT_FOUND' });
+      for (const key of ['status', 'amount', 'currency', 'method', 'number', 'order_id']) {
+        if (Object.prototype.hasOwnProperty.call(input, key)) payment[key] = input[key];
+      }
+      return json(res, 200, { ok: true });
+    }
     if (u.pathname.startsWith('/sb/')) return await supabase(req, res, u);
     if (u.pathname.startsWith('/api/')) return await api(req, res);
     let f = u.pathname === '/' ? '/index.html' : u.pathname;
