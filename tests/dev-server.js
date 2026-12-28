@@ -53,7 +53,12 @@ const testProvider = {
     };
   },
 };
-const api = createHandler(process.env.TEST_PROVIDER === '1' ? { provider: testProvider } : {});
+const testPushSent = [];
+const testPushClient = {
+  setVapidDetails() {},
+  async sendNotification(subscription, payload) { testPushSent.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) }); return {}; },
+};
+const api = createHandler(process.env.TEST_PROVIDER === '1' ? { provider: testProvider, pushClient: testPushClient } : {});
 
 const tokens = new Map();
 const json = (res, s, b) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(b)); };
@@ -93,6 +98,10 @@ const dist = path.join(__dirname, '..', 'dist');
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, BASE);
+    if (process.env.TEST_PROVIDER === '1' && u.pathname === '/__test/push-sent') {
+      if(req.method==='POST'){testPushSent.length=0;return json(res,200,{ok:true})}
+      return json(res,200,{deliveries:testPushSent});
+    }
     if (process.env.TEST_PROVIDER === '1' && u.pathname === '/__test/gateway-info' && req.method === 'POST') {
       const input = JSON.parse(await body(req) || '{}');
       const payment = testPayments.get(String(input.reference || ''));
