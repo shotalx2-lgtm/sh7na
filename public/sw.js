@@ -8,6 +8,8 @@ self.addEventListener('push',event=>{
   event.waitUntil((async()=>{
     let data={};
     try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text()||''}}
+    const openWindows=await clients.matchAll({type:'window',includeUncontrolled:true});
+    if(openWindows.some(client=>client.visibilityState==='visible'))return;
     const title=String(data.title||'شحنة SH7NA').slice(0,100);
     const body=String(data.body||'لديك تحديث جديد في طلبك.').slice(0,300);
     const rawUrl=String(data.url||'/notifications');
