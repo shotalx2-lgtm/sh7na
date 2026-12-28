@@ -38,7 +38,37 @@ async function api(path,body){const t=await token();let r;
   if(!r.ok){if(d.error==='UNAUTHORIZED')setSession(null);throw new ApiError(d.error,d.message)}
   return d}
 
-function toast(title,body,ok){const box=$('#ts'),d=document.createElement('div');d.className='toast'+(ok?' ok':'');d.setAttribute('role','status');d.innerHTML=`<div class="tt"><b>${esc(title)}</b>${body?`<p>${esc(body)}</p>`:''}</div>`;box.appendChild(d);setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),350)},4500)}
+function toast(title,body,ok){
+  const box=$('#ts'),d=document.createElement('div');
+  const waiting=/انتظار|قيد|مراجعة|جارٍ|جاري/i.test(String(title)+' '+String(body));
+  d.className='toast'+(ok?' ok':'')+(waiting?' wait':'');
+  d.setAttribute('role','status');
+  d.innerHTML=`<span class="ti">${waiting?'<i class="wait-mark"></i>':ok?I('check',20,'#fff'):I('bell',20,'#fff')}</span><div class="tt"><b>${esc(title)}</b>${body?`<p>${esc(body)}</p>`:''}</div><button class="toast-close" type="button" aria-label="إغلاق الإشعار">×</button><i class="tb"></i>`;
+  box.appendChild(d);
+  const close=()=>{if(d.classList.contains('out'))return;d.classList.add('out');setTimeout(()=>d.remove(),320)};
+  d.querySelector('.toast-close').addEventListener('click',e=>{e.stopPropagation();close()});
+  let sx=0,sy=0,moved=false;
+  d.addEventListener('pointerdown',e=>{if(e.target.closest('.toast-close'))return;sx=e.clientX;sy=e.clientY;moved=false;d.setPointerCapture?.(e.pointerId)});
+  d.addEventListener('pointerup',e=>{
+    const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)>75||dy< -65){moved=true;d.classList.add(dx<0?'swipe-left':'swipe-away');close();return}
+    if(Math.abs(dx)>14||Math.abs(dy)>14){
+      moved=true;const r=box.getBoundingClientRect();
+      const left=Math.max(12,Math.min(innerWidth-r.width-12,r.left+dx));
+      const top=Math.max(8,Math.min(innerHeight-r.height-12,r.top+dy));
+      box.style.left=left+'px';box.style.top=top+'px';box.style.right='auto';box.style.transform='none';
+      store.set('sh7na.toast.position',{left,top});
+    }
+  });
+  const saved=store.get('sh7na.toast.position',null);
+  if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)&&!box.dataset.positionRestored){
+    box.style.left=Math.max(12,Math.min(innerWidth-80,saved.left))+'px';
+    box.style.top=Math.max(8,Math.min(innerHeight-80,saved.top))+'px';
+    box.style.right='auto';box.style.transform='none';box.dataset.positionRestored='1';
+  }
+  const timer=setTimeout(close,5500);
+  d.addEventListener('pointerenter',()=>clearTimeout(timer),{once:true});
+}
 function sheet(html){const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div>${html}</div>`;d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.remove()});document.body.appendChild(d);return d}
 function ask(title,text,yes,extra=''){return new Promise(res=>{const d=sheet(`<h2>${title}</h2><p>${text}</p>${extra}<button class="btn g" data-yes>${yes}</button><button class="btn o" data-close>إلغاء</button>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
 function copy(v){const done=()=>toast('تم النسخ',v,true);const fb=()=>{const a=document.createElement('textarea');a.value=v;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()};navigator.clipboard?navigator.clipboard.writeText(v).then(done,fb):fb()}
