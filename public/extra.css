@@ -150,3 +150,6 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .notifications-page .nc p.b{font-size:13px;line-height:1.75}
 .notifications-page .nc .nf{padding-top:7px;border-top:1px solid var(--bd)}
 .notifications-page .ne p{font-size:12px;color:var(--mu);line-height:1.8;margin-top:8px}
+
+/* اعرض الشعار الأصلي كاملًا داخل مربع الدفع */
+.pay-mark img{object-fit:contain!important;padding:4px!important;box-sizing:border-box;background:transparent}
