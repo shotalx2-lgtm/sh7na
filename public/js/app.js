@@ -85,9 +85,9 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
       <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
-        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark"><img src="https://images.alborsaanews.com/2023/03/v77I69VK-1678308983_456_47104_2022vodafonecash.-jpeg.webp" alt="Vodafone Cash"></span><span class="pay-copy"><b>فودافون كاش</b><small>الدفع من محفظة فودافون</small></span><i class="pay-check"></i></label>
-        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark"><img src="https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg" alt="Orange Cash"></span><span class="pay-copy"><b>أورنج كاش</b><small>الدفع من محفظة أورنج</small></span><i class="pay-check"></i></label>
-        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark"><img src="https://media.mobile.news/2025/8/large/16431299087896202508030144124412.jpg" alt="Etisalat Cash"></span><span class="pay-copy"><b>اتصالات كاش</b><small>الدفع من محفظة اتصالات</small></span><i class="pay-check"></i></label>
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.25 1.12c.32 0 .65.03.86.1-2.17.45-3.9 2.47-3.89 4.78 3.64.89 5.27 3.08 5.27 6.11.04 3.03-2.36 6.36-6.41 6.37-3.27.01-6.68-2.79-6.7-7.28-.01-2.97 1.61-5.83 3.65-7.52 2-1.66 4.73-2.72 7.22-2.56Z" fill="currentColor"/></svg></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true">orange</span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true">e&amp;</span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
       </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
@@ -143,7 +143,7 @@ settings:async()=>{S.me=S.me||await api('me');
     }catch(e){S.push={supported:true,configured:false,subscribed:false,permission:Notification.permission};pushPanel=tip('تعذر تجهيز إشعارات الهاتف. حدّث الصفحة وحاول مرة أخرى.')}
   }else{S.push={supported:false};pushPanel=tip('هذا المتصفح لا يدعم إشعارات Push. على iPhone يجب تثبيت الموقع على الشاشة الرئيسية أولًا.')}
   const sw=(k,l,ic)=>`<button class="mr mrb" data-a="toggle" data-x="${k}" role="switch" aria-checked="${S.prefs[k]}">${I(ic,22,'var(--ic)')}<span style="flex:1">${l}</span><span class="sw ${S.prefs[k]?'on':''}"></span></button>`;
-  return head('الإعدادات','/profile')+pushPanel+`<h3 class="sh">الملف الشخصي</h3><form data-f="profile"><label class="fl2" for="nm">الاسم</label><input id="nm" name="name" value="${esc(S.me.name)}" maxlength="60" required><button class="btn o">حفظ الاسم</button></form><h3 class="sh">التفضيلات</h3><div class="cd" style="padding:4px 16px">${sw('snd','المؤثرات الصوتية','vol')}${'Notification' in window?sw('nt','إشعارات المتصفح أثناء فتح الموقع','bell'):''}</div>${'onbeforeinstallprompt' in window?`<button class="btn o" data-a="install">${I('phone',18)} تثبيت التطبيق على الهاتف</button>`:tip('على iPhone: من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».')}<h3 class="sh">المنطقة</h3><div class="cd">${rows([['الدولة','مصر'],['العملة','جنيه مصري (EGP)']])}</div><div class="tip">احتفظ بنفس المتصفح حتى تظل قادرًا على متابعة طلباتك.</div>`},
+  return head('الإعدادات','/profile')+pushPanel+`<h3 class="sh">الملف الشخصي</h3><form data-f="profile"><label class="fl2" for="nm">الاسم</label><input id="nm" name="name" value="${esc(S.me.name)}" maxlength="60" required><button class="btn o">حفظ الاسم</button></form><h3 class="sh">التفضيلات</h3><div class="cd" style="padding:4px 16px">${sw('snd','المؤثرات الصوتية','vol')}${'Notification' in window?sw('nt','إشعارات المتصفح أثناء فتح الموقع','bell'):''}</div><button class="btn o install-app" data-a="install">${I('phone',18)} تثبيت التطبيق على الهاتف</button><p class="tip install-help">على Android: افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وعلى iPhone: من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».</p><h3 class="sh">المنطقة</h3><div class="cd">${rows([['الدولة','مصر'],['العملة','جنيه مصري (EGP)']])}</div><div class="tip">احتفظ بنفس المتصفح حتى تظل قادرًا على متابعة طلباتك.</div>`},
 
 /* ---------- الدعم ---------- */
 support:async()=>{const s=S.cat.settings.support||{},q=new URLSearchParams(location.search).get('order')||'';
@@ -180,7 +180,7 @@ async function pollNotifications(){if(!SESSION||document.visibilityState==='hidd
 /* ---------- الأحداث ---------- */
 const busy=async(btn,fn)=>{if(btn?.disabled)return;if(btn)btn.disabled=true;
   try{await fn()}catch(e){toast('تعذر التنفيذ',e instanceof ApiError?e.message:'حدث خطأ.')}finally{if(btn)btn.disabled=false}};
-let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;document.documentElement.classList.add('can-install')});addEventListener('appinstalled',()=>{installEvt=null;document.documentElement.classList.remove('can-install');toast('تم تثبيت شحنة','يمكنك فتح المتجر الآن من شاشة التطبيقات.',true)});
 async function afterLogin(){S.me=await api('me');S.nl=null;S.seen=0;pollNotifications();const n=sessionStorage.getItem('sh7na.next');sessionStorage.removeItem('sh7na.next');go(n&&n.startsWith('/')&&!n.startsWith('//')?n:'/',true)}
 const ACT={
   back:x=>back(x),reload:()=>{S.cat=null;render()},theme:x=>{theme(x);render()},copy:x=>copy(x),
@@ -214,7 +214,7 @@ const ACT={
     }
   },
   toggle:async k=>{if(k==='nt'&&!S.prefs.nt&&Notification.permission!=='granted'){if(await Notification.requestPermission()!=='granted')return toast('الإشعارات محظورة','فعّلها من إعدادات المتصفح.')}S.prefs[k]=!S.prefs[k];savePrefs();render()},
-  install:async()=>{if(!installEvt)return toast('التثبيت','استخدم «تثبيت التطبيق» من قائمة المتصفح.');installEvt.prompt();installEvt=null},
+  install:async()=>{if(!installEvt)return toast('تثبيت شحنة','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
 
   cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
@@ -238,10 +238,7 @@ document.addEventListener('submit',e=>{const f=e.target,h=FORM[f.dataset.f];if(!
   if(!navigator.onLine)return toast('لا يوجد اتصال','لا يمكن إتمام العملية بدون إنترنت.');
   busy(e.submitter,()=>h(Object.fromEntries(new FormData(f)),f))});
 document.addEventListener('change',e=>{
-  if(e.target.name==='wallet_method'){
-    const names={vf_cash:['فودافون كاش','تم اختيار فودافون كاش. أدخل رقم المحفظة للمتابعة.'],or_cash:['أورنج كاش','تم اختيار أورنج كاش. أدخل رقم المحفظة للمتابعة.'],et_cash:['اتصالات كاش','تم اختيار اتصالات كاش. أدخل رقم المحفظة للمتابعة.']};
-    const n=names[e.target.value];if(n)toast(n[0],n[1],true);
-  }
+  if(e.target.name==='wallet_method')document.querySelectorAll('.pay-option').forEach(card=>card.classList.toggle('selected',card.contains(e.target)&&e.target.checked));
 });
 document.addEventListener('input',e=>{if(e.target.matches('[data-digits]'))e.target.value=e.target.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'')});
 addEventListener('popstate',render);

@@ -57,23 +57,30 @@ pre{font-size:11px;max-width:320px;overflow:auto}
 
 
 
-/* بطاقات اختيار شبكات الدفع الثلاث */
-.pay-methods{display:grid;gap:11px;margin:12px 0 18px}
-.pay-option{position:relative;display:flex;align-items:center;gap:13px;padding:14px 15px;border:1px solid var(--bd);border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--cd) 94%,#fff 6%),var(--cd));cursor:pointer;overflow:hidden;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease}
+/* بطاقات دفع أنيقة: شعار واحد واضح وتأثير اختيار ناعم */
+.pay-methods{display:grid;gap:12px;margin:14px 0 20px}
+.pay-option{position:relative;display:flex;align-items:center;gap:14px;min-height:76px;padding:13px 16px;border:1.5px solid var(--bd);border-radius:20px;background:linear-gradient(115deg,color-mix(in srgb,var(--cd) 96%,#fff 4%),var(--cd));cursor:pointer;overflow:hidden;isolation:isolate;transition:border-color .28s ease,box-shadow .3s ease,transform .3s cubic-bezier(.2,.8,.2,1),background .3s ease}
+.pay-option:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 15%,color-mix(in srgb,var(--ic) 15%,transparent) 48%,transparent 78%);transform:translateX(110%);transition:transform .55s ease;z-index:-1}
+.pay-option:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid transparent;pointer-events:none;transition:border-color .25s ease}
 .pay-option:active{transform:scale(.985)}
 .pay-option input{position:absolute;opacity:0;pointer-events:none}
-.pay-mark{width:46px;height:46px;display:grid;place-items:center;flex:none;border-radius:15px;font:900 21px Tajawal,sans-serif;color:#fff;box-shadow:0 7px 18px #0002}
-.pay-option.vf .pay-mark{background:linear-gradient(145deg,#e60000,#a90000)}
-.pay-option.or .pay-mark{background:linear-gradient(145deg,#ff7900,#d94b00)}
-.pay-option.et .pay-mark{background:linear-gradient(145deg,#00a878,#006c55);font-size:16px}
-.pay-copy{display:grid;gap:3px;flex:1}
-.pay-copy b{font-size:15px;font-weight:900}
-.pay-copy small{font-size:12px;color:var(--mu)}
-.pay-check{width:21px;height:21px;border:2px solid var(--bd);border-radius:50%;display:grid;place-items:center;transition:.2s}
-.pay-option:has(input:checked){border-color:var(--ic);background:color-mix(in srgb,var(--ic) 10%,var(--cd));box-shadow:0 0 0 2px color-mix(in srgb,var(--ic) 24%,transparent),0 12px 28px #0002;transform:translateY(-2px)}
-.pay-option:has(input:checked) .pay-check{border-color:var(--ic);background:var(--ic);box-shadow:0 0 15px color-mix(in srgb,var(--ic) 65%,transparent)}
-.pay-option:has(input:checked) .pay-check:after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
-.pay-option:focus-within{outline:3px solid color-mix(in srgb,var(--ic) 50%,transparent);outline-offset:2px}
+.pay-mark{width:50px;height:50px;display:grid;place-items:center;flex:none;border-radius:16px;background:#fff;box-shadow:0 5px 16px #00000012;font-weight:900;line-height:1}
+.pay-mark svg{width:30px;height:30px}
+.vf-mark{color:#E60000}
+.or-mark{color:#F58220;font-size:17px;letter-spacing:-1px}
+.et-mark{background:#101010;color:#fff;font-size:25px;letter-spacing:-2px}
+.pay-copy{display:flex;align-items:center;flex:1;min-width:0}
+.pay-copy b{font-size:16px;font-weight:900}
+.pay-check{width:23px;height:23px;border:1.7px solid var(--bd);border-radius:50%;display:grid;place-items:center;flex:none;transition:transform .28s ease,background .25s ease,border-color .25s ease,box-shadow .28s ease}
+.pay-option:has(input:checked),.pay-option.selected{border-color:var(--ic);background:linear-gradient(115deg,color-mix(in srgb,var(--ic) 13%,var(--cd)),var(--cd) 76%);box-shadow:0 9px 24px color-mix(in srgb,var(--ic) 17%,transparent),0 0 0 1px color-mix(in srgb,var(--ic) 35%,transparent);transform:translateY(-2px)}
+.pay-option:has(input:checked):before,.pay-option.selected:before{transform:translateX(-110%)}
+.pay-option:has(input:checked):after,.pay-option.selected:after{border-color:color-mix(in srgb,var(--ic) 24%,transparent)}
+.pay-option:has(input:checked) .pay-check,.pay-option.selected .pay-check{border-color:var(--ic);background:var(--ic);box-shadow:0 0 0 5px color-mix(in srgb,var(--ic) 14%,transparent),0 0 17px color-mix(in srgb,var(--ic) 38%,transparent);transform:scale(1.06)}
+.pay-option:has(input:checked) .pay-check:after,.pay-option.selected .pay-check:after{content:"";width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 5px #fff}
+.pay-option:focus-within{outline:3px solid color-mix(in srgb,var(--ic) 38%,transparent);outline-offset:3px}
+.install-app{margin-top:14px}
+.install-help{line-height:1.8}
+@media(prefers-reduced-motion:reduce){.pay-option,.pay-option:before,.pay-check{transition:none!important}}
 /* تأثير الفقاعة الصفراء حول أيقونة الانتظار مع إبقاء الأيقونة كما هي */
 .nc.k-wait .ni{position:relative;isolation:isolate}
 .nc.k-wait .ni:after,.nc.k-wait .ni:before{content:"";position:absolute;inset:-3px;border:2px solid #FFB020;border-radius:50%;pointer-events:none;z-index:-1;animation:sh7naWaitBubble 2.2s ease-out infinite}
