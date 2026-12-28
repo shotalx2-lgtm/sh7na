@@ -170,7 +170,8 @@ module.exports = {
     const reference = String(data.reference || data.ref_code || '');
     const number = String(data.number || '');
     const method = String(data.method || '');
-    const status = String(data.status || '').toLowerCase();
+    const statusRaw = String(data.status || '');
+    const status = statusRaw.toLowerCase();
     const amountValue = Number(data.amount);
     const timestamp = parseWebhookTimestamp(timestampText);
     const now = Date.now();
@@ -191,7 +192,7 @@ module.exports = {
       // PHP's (float) string conversion used by the vendor's canonical builder
       // corresponds to Number#toString for the gateway's supported EGP range.
       const amount = String(amountValue);
-      const canonical = [reference, number, amount, method, status].join('|');
+      const canonical = [reference, number, amount, method, statusRaw].join('|');
       const expected = require('node:crypto')
         .createHmac('sha256', env().secretKey)
         .update(canonical, 'utf8')
