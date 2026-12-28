@@ -49,7 +49,7 @@ function showNextToast(){
   const item=toastQueue.shift(),box=$('#ts'),d=document.createElement('div');
   d.className='toast'+(item.ok?' ok':'');
   d.setAttribute('role','status');
-  d.innerHTML=`<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
+  const logos={vodafone:'https://media.elbalad.news/2024/10/large/956/3/532.jpeg',orange:'https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg',etisalat:'https://i2.wp.com/aleqaria.com.eg/images/2024/10/%D8%AA%D9%88%D9%82%D9%81-%D8%AE%D8%AF%D9%85%D8%A9-e-Cash-1730206886-0.jpg?resize=750%2C500&ssl=1'};const logo=item.brand&&logos[item.brand]?`<img class="toast-brand" src="${logos[item.brand]}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';d.innerHTML=`${logo}<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
   box.appendChild(d);
   let closed=false,dragging=false,startX=0,startY=0,dragX=0,dragY=0;
   const close=(x=0,y=-1)=>{
@@ -83,5 +83,5 @@ function showNextToast(){
   setTimeout(()=>close(0,-1),5200);
 }
 function sheet(html){const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div>${html}</div>`;d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.remove()});document.body.appendChild(d);return d}
-function ask(title,text,yes,extra=''){return new Promise(res=>{const d=sheet(`<h2>${title}</h2><p>${text}</p>${extra}<button class="btn g" data-yes>${yes}</button><button class="btn o" data-close>إلغاء</button>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
+function ask(title,text,yes,extra='',yesClass='btn g'){return new Promise(res=>{const d=sheet(`<h2>${title}</h2><p>${text}</p>${extra}<button class="${yesClass}" data-yes>${yes}</button><button class="btn o" data-close>إلغاء</button>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
 function copy(v){const done=()=>toast('تم النسخ',v,true);const fb=()=>{const a=document.createElement('textarea');a.value=v;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()};navigator.clipboard?navigator.clipboard.writeText(v).then(done,fb):fb()}

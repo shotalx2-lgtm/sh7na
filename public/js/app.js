@@ -43,10 +43,10 @@ async function render(){
   if(PRIVATE.includes(page)&&!SESSION){return paint(n,head('جارٍ تجهيز جلسة الزائر')+loading)}
   const view=VIEWS[page];
   if(!view)return paint(n,head('الصفحة غير موجودة')+`<div class="ne"><h3>الرابط غير صحيح</h3>${link('/','العودة للرئيسية')}</div>`);
-  const slow=setTimeout(()=>{if(n===NAV)app().innerHTML=loading},180);
+  document.documentElement.classList.add('sh7na-refreshing');
   try{if(!['privacy','terms'].includes(page))await catalog(page===''||page==='packages');paint(n,await view(arg,n))}
   catch(e){if(e.code==='UNAUTHORIZED'){sessionStorage.setItem('sh7na.next',location.pathname);go('/login',true)}else paint(n,head(TITLES[page]||'')+problem(e instanceof ApiError?e.message:'تعذر تحميل الصفحة.'))}
-  finally{clearTimeout(slow)}
+  finally{if(n===NAV)document.documentElement.classList.remove('sh7na-refreshing')}
 }
 function paint(n,html){if(n!==NAV||html===null)return;const y=scrollY,key=location.pathname,same=paint.k===key;paint.k=key;app().classList.toggle('na',same);app().innerHTML=html;scrollTo(0,same?y:0)}
 
@@ -85,9 +85,9 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
       <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
-        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.25 1.12c.32 0 .65.03.86.1-2.17.45-3.9 2.47-3.89 4.78 3.64.89 5.27 3.08 5.27 6.11.04 3.03-2.36 6.36-6.41 6.37-3.27.01-6.68-2.79-6.7-7.28-.01-2.97 1.61-5.83 3.65-7.52 2-1.66 4.73-2.72 7.22-2.56Z" fill="currentColor"/></svg></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true">orange</span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true">e&amp;</span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><img src="https://media.elbalad.news/2024/10/large/956/3/532.jpeg" alt="Vodafone Cash" loading="lazy"></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true"><img src="https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg" alt="Orange Cash" loading="lazy"></span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true"><img src="https://i2.wp.com/aleqaria.com.eg/images/2024/10/%D8%AA%D9%88%D9%82%D9%81-%D8%AE%D8%AF%D9%85%D8%A9-e-Cash-1730206886-0.jpg?resize=750%2C500&ssl=1" alt="e& money" loading="lazy"></span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
       </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
@@ -174,7 +174,7 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{const l=await api('notifications'),max=l.length?l[0].id:0;
-    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>toast(x.title,x.body,x.type==='shipped'||x.type==='paid'));
+    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>{const msg=(x.title+' '+x.body).toLowerCase();const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand)});
     const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()}catch(e){}}
 
 /* ---------- الأحداث ---------- */
@@ -217,7 +217,7 @@ const ACT={
   install:async()=>{if(!installEvt)return toast('تثبيت شحنة','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
 
-  cancel:async no=>{if(!await ask('إلغاء الطلب؟','لا تلغِ الطلب إن كنت قد حوّلت المبلغ.','نعم، إلغاء الطلب'))return;await api('orders/cancel',{order_no:no});go('/result/'+no,true)},
+  cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد؟ سيتم إلغاء الطلب فورًا. إذا كنت قد حوّلت المبلغ فلا تُلغِه قبل التواصل مع الدعم.','نعم، ألغِ الطلب','', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
   'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
