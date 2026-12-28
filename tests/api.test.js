@@ -267,9 +267,11 @@ test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل �
   const aEndpoint = 'https://push.example.test/subscription/alice-0001';
   const bEndpoint = 'https://push.example.test/subscription/bob-0001';
   assert.equal((await subscribe(alice, aEndpoint)).status, 200);
-  assert.equal((await subscribe(bob, bEndpoint)).status, 200);
+  await create(boss, '5123456789');
+  assert.equal((await subscribe(boss, bEndpoint)).status, 200);
   assert.equal((await subscribe(alice, 'bad-endpoint')).status, 400);
-  assert.equal((await subscribe(boss, aEndpoint)).status, 400, 'a different account cannot take an existing device endpoint');
+  assert.equal((await subscribe(boss, aEndpoint)).status, 200, 'same account may refresh its device subscription');
+  assert.equal((await subscribe(alice, bEndpoint)).status, 400, 'a different account cannot take an existing device endpoint');
 
   await call('/__test/push-sent', { body: {} });
   const request_key = crypto.randomUUID();
