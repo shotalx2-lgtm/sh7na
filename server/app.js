@@ -148,7 +148,7 @@ async function pushOrderChange(before, after, pushClient = webPush) {
   } else if (before.payment_status !== after.payment_status && after.payment_status === 'failed') {
     kind = 'problem'; title = 'تعذر تأكيد الدفع';
     message = 'لم تكتمل عملية الدفع للطلب ' + no + '. افتح طلبك لمعرفة التفاصيل.';
-  } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'preparing') {
+  } else if (false && before.shipping_status !== after.shipping_status && after.shipping_status === 'preparing') {
     kind = 'preparing'; title = 'جارٍ تجهيز الشحن';
     message = 'بدأنا تجهيز شحن ' + after.uc + ' UC للطلب ' + no + '.';
   } else if (before.shipping_status !== after.shipping_status && after.shipping_status === 'shipped') {
@@ -163,7 +163,7 @@ async function pushOrderChange(before, after, pushClient = webPush) {
   }
   if (!kind) return 0;
   return pushUsers([after.customer_id], kind, {
-    title, body: message, url, tag: 'order-' + no + '-' + kind,
+    title, body: message, url, tag: 'order-' + no + '-' + kind, type: kind,
   }, pushClient);
 }
 
@@ -406,7 +406,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
             await sendPushSubscriptions(subscriptions, {
               title: String(body.title || '').slice(0, 80),
               body: String(body.body || '').slice(0, 300),
-              url: '/notifications', tag: 'announcement-' + result.campaign_id,
+              url: '/notifications', tag: 'announcement-' + result.campaign_id, type: 'announcement',
             }, pushClient);
           }
           return result;
