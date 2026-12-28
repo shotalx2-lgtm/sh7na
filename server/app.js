@@ -76,14 +76,29 @@ async function handleWebhook(req, res, provider) {
   if (!provider.isReady()) fail('GATEWAY_NOT_CONNECTED');
   const raw = await readRaw(req, 100000);
   let ev;
-  try { ev = provider.parseWebhook(raw, req.headers); } catch { ev = { signatureValid: false }; }
+  try { ev = provider.parseWebhook(raw, req.headers); }
+  catch (error) {
+    console.warn('Sha7nawy webhook parser failed', error && error.message);
+    ev = { signatureValid: false };
+  }
   const out = await sb.rpc('api_gateway_event', {
-    provider: provider.name, signature_valid: ev.signatureValid === true, event_id: ev.eventId, order_no: ev.orderNo,
-    transaction_ref: ev.transactionRef, amount: ev.amount === undefined ? undefined : String(ev.amount),
-    currency: ev.currency, status: ev.status,
-    payload: ev.signatureValid === true ? ev.payload || {} : { bytes: raw.length },
+    provider: provider.name,
+    signature_valid: ev.signatureValid === true,
+    event_id: ev.eventId,
+    event_name: ev.eventName,
+    transaction_ref: ev.reference,
+    order_id: ev.orderId,
+    amount: ev.amount,
+    currency: ev.currency,
+    status: ev.status,
+    provider_method: ev.method,
+    wallet_number: ev.number,
+    provider_transaction_id: ev.providerTransactionId || '',
+    payload: ev.signatureValid === true ? ev.payload || {} : { rejected: true },
   });
-  const status = out.result === 'invalid_signature' ? 401 : out.result === 'missing_event_id' ? 400 : 200;
+  const status = out.result === 'invalid_signature' ? 401
+    : out.result === 'missing_event_id' ? 400
+    : out.result === 'unknown_transaction' ? 404 : 200;
   send(res, status, out);
 }
 
