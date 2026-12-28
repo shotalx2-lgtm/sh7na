@@ -63,7 +63,7 @@ const PK_ART=[
   'https://www.pubgmobile.com/images/event/phoenix_x_suit/kv/kv-0.jpg',
   'https://www.jumbla.com/hubfs/Gold_Thumbnail.jpg'
 ];
-const grid=()=>S.cat.products.length?`<div class="grid">${S.cat.products.map((p,i)=>`<a class="pk" href="/package/${p.id}" data-link style="--pk-art:url('${PK_ART[i%PK_ART.length]}');animation-delay:${i*50}ms"><div class="pk-info">${ucA(p)}<b>${p.uc}</b><span class="pk-unit">UC</span><div class="pr">${E(p.price)}</div></div></a>`).join('')}</div>`:tip('لا توجد باقات متاحة حاليًا.');
+const grid=()=>S.cat.products.length?`<div class="grid">${S.cat.products.map((p,i)=>`<a class="pk" href="/package/${p.id}" data-link style="animation-delay:${i*50}ms;background-image:linear-gradient(rgba(4,10,20,.40),rgba(4,10,20,.40)),url(${PK_ART[i%PK_ART.length]});background-size:cover;background-position:center">${ucA(p)}<b>${p.uc}</b><span style="color:var(--mu);font-size:13px">UC</span><div class="pr">${E(p.price)}</div></a>`).join('')}</div>`:tip('لا توجد باقات متاحة حاليًا.');
 const payLine=()=>{const m=S.cat.methods;return m.vodafone_cash&&m.sha7nawy?'فودافون كاش أو Sha7nawy Gate':m.sha7nawy?'Sha7nawy Gate':m.vodafone_cash?'فودافون كاش':'الدفع غير متاح حاليًا'};
 const footer=()=>`<footer class="ftr">${link('/support','الدعم والتواصل','lk')}${link('/help','المساعدة','lk')}${link('/privacy','سياسة الخصوصية','lk')}${link('/terms','الشروط والأحكام','lk')}<p>SH7NA – ${storeName()}</p></footer>`;
 const VIEWS={
