@@ -54,3 +54,29 @@ pre{font-size:11px;max-width:320px;overflow:auto}
 .narrow{width:auto;padding:11px 22px}
 .toast .tt p{margin:2px 0 0}
 .toast .tt{flex:1}
+
+
+/* إشعارات قابلة للتحريك والإغلاق */
+#ts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;right:auto;width:min(430px,calc(100vw - 24px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:0;pointer-events:none;z-index:120;transition:left .18s ease,top .18s ease}
+.toast{min-height:66px;touch-action:pan-y;cursor:grab;gap:11px;padding:12px 46px 15px 13px;border-radius:19px;overflow:hidden}
+.toast:active{cursor:grabbing}
+.toast .ti{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#FFD817,#E9A900);color:#171717;box-shadow:0 0 0 4px #FFD81722,0 5px 18px #FFD81744}
+.toast.ok .ti{background:linear-gradient(145deg,#3DDB82,#159B54);color:#fff;box-shadow:0 0 0 4px #22C55E22}
+.toast .tt{min-width:0;flex:1}
+.toast .tt b{display:block;line-height:1.45}
+.toast .tt p{line-height:1.55;overflow-wrap:anywhere}
+.toast-close{position:absolute;top:8px;right:9px;width:28px;height:28px;border:0;border-radius:50%;background:var(--s2);color:var(--mu);font:700 20px/1 Arial,sans-serif;display:grid;place-items:center;cursor:pointer}
+.toast-close:active{transform:scale(.9)}
+.toast .tb{height:3px;background:linear-gradient(90deg,#FFD817,#FFB020);box-shadow:0 0 10px #FFD81788}
+.toast.ok .tb{background:linear-gradient(90deg,#22C55E,#8BE9B0)}
+.toast.wait .ti{animation:waitPulse 1.5s ease-in-out infinite}
+.wait-mark{width:21px;height:21px;border-radius:50%;border:3px solid #17171744;border-top-color:#171717;border-right-color:#171717;display:block;animation:waitSpin .8s linear infinite}
+@keyframes waitSpin{to{transform:rotate(360deg)}}
+@keyframes waitPulse{50%{transform:scale(1.08);box-shadow:0 0 0 8px #FFD81718,0 0 24px #FFD81788}}
+.toast.out{pointer-events:none;opacity:0;transform:translate3d(28px,-10px,0) scale(.94);transition:opacity .28s,transform .28s}
+.toast.swipe-left{transform:translate3d(-90px,0,0) scale(.94)}
+/* علامة حالة الانتظار الصفراء داخل بطاقات الطلبات */
+.nc.k-wait .ni{position:relative;animation:waitPulse 1.8s ease-in-out infinite}
+.nc.k-wait .ni:after{content:"";position:absolute;inset:-4px;border:2px solid #FFB020;border-left-color:transparent;border-radius:19px;animation:waitSpin 1.15s linear infinite}
+.nc.k-wait .tg2{animation:waitPulse 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.wait-mark,.toast.wait .ti,.nc.k-wait .ni,.nc.k-wait .ni:after,.nc.k-wait .tg2{animation:none!important}}
