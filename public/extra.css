@@ -106,14 +106,11 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .toast-brand{width:48px;height:48px;flex:none;object-fit:contain;background:#fff;border-radius:13px;padding:3px;box-sizing:border-box;box-shadow:0 2px 12px #0002}
 @media(prefers-reduced-motion:reduce){html.sh7na-refreshing:before{animation:none}.btn.gold{transition:none}}
 
-/* انتظار الدفع: نبض دائري هادئ حول الساعة */
-.fx.fx-wait{position:relative;isolation:isolate;animation:none;border-color:#FFB02088;background:radial-gradient(circle,#FFB02025 0%,#FFB0200b 58%,transparent 72%);box-shadow:0 0 0 7px #FFB0200b,0 12px 32px #FFB02018}
-.fx.fx-wait:before,.fx.fx-wait:after{content:"";position:absolute;inset:-5px;border:2px solid #FFB020;border-radius:50%;pointer-events:none;animation:sh7naClockPulse 2.2s ease-out infinite}
+/* حركة حول الساعة فقط؛ شكل الساعة الأصلية وألوانها وحجمها لا تتغير */
+.fx.fx-wait:before,.fx.fx-wait:after{content:"";position:absolute;inset:-4px;border:2px solid #FFB020;border-radius:50%;pointer-events:none;animation:sh7naClockPulse 2.2s ease-out infinite}
 .fx.fx-wait:after{animation-delay:1.1s}
-.fx.fx-wait i{background:linear-gradient(145deg,#FFE36A,#F5B900);color:#231b00;box-shadow:0 0 25px #FFB02088,inset 0 1px 0 #fff9;animation:sh7naClockFloat 2.8s ease-in-out infinite}
-.fx.fx-wait svg{filter:drop-shadow(0 2px 2px #7a520055)}
-@keyframes sh7naClockPulse{0%{transform:scale(.78);opacity:.9}85%,100%{transform:scale(1.55);opacity:0}}
-@keyframes sh7naClockFloat{50%{transform:translateY(-3px) scale(1.035)}}
+@keyframes sh7naClockPulse{0%{transform:scale(.82);opacity:.85}85%,100%{transform:scale(1.48);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx.fx-wait:before,.fx.fx-wait:after{animation:none!important}}
 /* نافذة إلغاء أكثر أناقة */
 .sheet:has(.cancel-sheet){background:rgba(3,9,32,.68);backdrop-filter:blur(9px);padding:16px}
 .sheet:has(.cancel-sheet)>div{border-radius:28px;max-width:430px;padding:0;overflow:hidden;border:1px solid #ffffff20;box-shadow:0 26px 80px #0008;animation:sh7naCancelIn .32s cubic-bezier(.2,.9,.25,1)}
@@ -144,3 +141,12 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .pay-option.et .pay-mark{background:#e40020!important}.pay-option.et .pay-mark:before{background:radial-gradient(circle,#ff7d8d,#b60020)}
 .pay-mark img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:inherit;padding:0;mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){.fx.fx-wait:before,.fx.fx-wait:after,.fx.fx-wait i{animation:none!important}.sheet:has(.cancel-sheet)>div{animation:none!important}}
+
+/* تحسين هادئ لقسم الإشعارات المهمة فقط */
+.notifications-page .nc{padding:15px 14px;margin:10px 0;border-radius:18px;gap:12px;box-shadow:0 5px 18px #00000008;transition:transform .2s ease,border-color .2s ease}
+.notifications-page .nc:active{transform:scale(.99)}
+.notifications-page .nc .ni{width:44px;height:44px;border-radius:14px}
+.notifications-page .nc h4{font-size:15px;font-weight:900}
+.notifications-page .nc p.b{font-size:13px;line-height:1.75}
+.notifications-page .nc .nf{padding-top:7px;border-top:1px solid var(--bd)}
+.notifications-page .ne p{font-size:12px;color:var(--mu);line-height:1.8;margin-top:8px}
