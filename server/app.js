@@ -257,6 +257,8 @@ function createHandler({ provider = sha7nawy } = {}) {
               (!provider.isLiveEnabled || !provider.isLiveEnabled())) fail('GATEWAY_TEST_REQUIRED');
           return sb.rpc('admin_save_setting', { admin: uid, key: String(body.key), value: body.value });
         },
+        'GET admin/notifications': () => sb.rpc('admin_notifications', { admin: uid }),
+        'POST admin/notifications': () => sb.rpc('admin_send_notification', { admin: uid, ...pick(body, ['title', 'body', 'request_key']) }),
         'GET admin/tickets': () => sb.rpc('admin_tickets', { admin: uid }),
         'POST admin/tickets': () => sb.rpc('admin_reply_ticket', { admin: uid, ...pick(body, ['id', 'reply']) }),
         'GET admin/log': () => sb.rpc('admin_log', { admin: uid }),
