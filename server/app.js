@@ -97,7 +97,7 @@ async function handleWebhook(req, res, provider) {
     payload: ev.signatureValid === true ? ev.payload || {} : { rejected: true },
   });
   const status = out.result === 'invalid_signature' ? 401
-    : out.result === 'missing_event_id' ? 400
+    : ['missing_event_id','invalid_event','invalid_amount','invalid_event_data','mismatch'].includes(out.result) ? 400
     : out.result === 'unknown_transaction' ? 404 : 200;
   send(res, status, out);
 }
