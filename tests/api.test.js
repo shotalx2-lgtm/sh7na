@@ -44,7 +44,7 @@ test('1-3 الصفحة الرئيسية والباقات والأسعار كما
 test('8-9 تسجيل الدخول وحماية الإدارة', async () => {
   assert.equal((await call('/sb/auth/v1/token?grant_type=password', { body: { email: 'alice@test.local', password: 'password123' } })).status, 200);
   assert.equal((await call('/api/orders')).status, 401);
-  for (const p of ['stats', 'orders', 'products', 'payments', 'settings', 'tickets', 'log']) {
+  for (const p of ['stats', 'orders', 'products', 'payments', 'settings', 'tickets', 'notifications', 'log']) {
     assert.equal((await call('/api/admin/' + p)).status, 401, p);
     assert.equal((await call('/api/admin/' + p, { token: alice.access_token })).status, 403, p);
   }
@@ -226,4 +226,30 @@ test('الدعم والإحصائيات وحذف الحساب', async () => {
   assert.equal(s.completed, 1); assert.equal(s.sales, 293.97);
   assert.equal((await call('/api/account/delete', { token: alice.access_token, body: {} })).data.error, 'OPEN_ORDERS');
   assert.equal((await call('/api/account/delete', { token: bob.access_token, body: {} })).status, 200);
+});
+
+
+test('إدارة الإشعارات: صلاحيات المدير، الإرسال، السجل، ومنع التكرار', async () => {
+  assert.equal((await call('/api/admin/notifications')).status, 401);
+  assert.equal((await call('/api/admin/notifications', { token: alice.access_token })).status, 403);
+  assert.equal((await call('/api/admin/notifications', { token: boss.access_token })).status, 200);
+
+  const request_key = crypto.randomUUID();
+  const payload = { title: 'تنبيه اختبار شحنة', body: 'هذا إشعار تجريبي داخل مركز الإشعارات.', request_key };
+  const sent = await call('/api/admin/notifications', { token: boss.access_token, body: payload });
+  assert.equal(sent.status, 200);
+  assert.ok(sent.data.recipient_count >= 1);
+  assert.equal(sent.data.duplicate, false);
+
+  const inbox = (await call('/api/notifications', { token: alice.access_token })).data;
+  assert.ok(inbox.some(n => n.type === 'announcement' && n.title === payload.title && n.body === payload.body));
+
+  const retry = await call('/api/admin/notifications', { token: boss.access_token, body: payload });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.data.duplicate, true);
+  assert.equal(retry.data.recipient_count, sent.data.recipient_count);
+
+  const listing = await call('/api/admin/notifications', { token: boss.access_token });
+  assert.ok(listing.data.campaigns.some(c => c.title === payload.title && c.recipient_count === sent.data.recipient_count));
+  assert.equal((await call('/api/admin/notifications', { token: boss.access_token, body: { ...payload, title: '' } })).data.error, 'BAD_INPUT');
 });
