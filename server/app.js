@@ -192,12 +192,13 @@ async function handleWebhook(req, res, provider, pushClient = webPush) {
     provider_transaction_id: ev.providerTransactionId || '',
     payload: ev.signatureValid === true ? ev.payload || {} : { rejected: true },
   });
-  const pushCases = {
-    accepted: ['paid', 'تم تأكيد الدفع', 'تم تأكيد الدفع لعملية مرتبطة بطلبك. افتح طلباتك لمتابعة الشحن.'],
-    needs_review: ['problem', 'طلبك قيد المراجعة', 'وصل تأكيد الدفع، والطلب يحتاج إلى مراجعة من الإدارة.'],
-    failed: ['problem', 'لم تكتمل عملية الدفع', 'أبلغتنا بوابة الدفع أن العملية لم تكتمل. راجع طلبك.'],
-  };
-  const pushCase = pushCases[out.result];
+  let pushCase = null;
+  if (ev.eventName === 'transaction.completed') {
+    if (out.result === 'accepted') pushCase = ['paid', 'تم تأكيد الدفع', 'تم تأكيد الدفع لعملية مرتبطة بطلبك. افتح طلباتك لمتابعة الشحن.'];
+    else if (out.result === 'needs_review') pushCase = ['problem', 'طلبك قيد المراجعة', 'وصل تأكيد الدفع، والطلب يحتاج إلى مراجعة من الإدارة.'];
+  } else if (ev.eventName === 'transaction.rejected' && out.result === 'accepted') {
+    pushCase = ['problem', 'لم تكتمل عملية الدفع', 'أبلغتنا بوابة الدفع أن العملية لم تكتمل. راجع طلبك.'];
+  }
   if (pushCase && ev.signatureValid === true) {
     await pushPaymentReference(ev.reference, pushCase[0], {
       title: pushCase[1], body: pushCase[2], url: '/orders',
