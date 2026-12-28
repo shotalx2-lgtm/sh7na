@@ -51,7 +51,7 @@ function showNextToast(){
   d.setAttribute('role','status');
   d.innerHTML=`<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
   box.appendChild(d);
-  let closed=false,startX=0,startY=0,dragX=0,dragY=0;
+  let closed=false,dragging=false,startX=0,startY=0,dragX=0,dragY=0;
   const close=(x=0,y=-1)=>{
     if(closed)return;
     closed=true;
@@ -64,19 +64,19 @@ function showNextToast(){
       showNextToast();
     },340);
   };
-  d.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY;dragX=0;dragY=0;d.style.transition='none';d.setPointerCapture?.(e.pointerId)});
+  d.addEventListener('pointerdown',e=>{dragging=true;startX=e.clientX;startY=e.clientY;dragX=0;dragY=0;d.style.transition='none';d.setPointerCapture?.(e.pointerId)});
   d.addEventListener('pointermove',e=>{
-    if(!startX&&!startY)return;
+    if(!dragging)return;
     dragX=e.clientX-startX;dragY=e.clientY-startY;
-    if((Math.abs(dragX)>Math.abs(dragY)&&Math.abs(dragX)>8)||Math.abs(dragY)>8){
+    if((Math.abs(dragX)>Math.abs(dragY)&&Math.abs(dragX)>4)||Math.abs(dragY)>4){
       d.style.transform=`translate3d(${dragX}px,${dragY}px,0) rotate(${dragX/24}deg)`;
       d.style.opacity=String(Math.max(.35,1-Math.max(Math.abs(dragX),Math.abs(dragY))/260));
     }
   });
   const finishSwipe=()=>{
-    if(Math.abs(dragX)>85||dragY< -65)close(Math.sign(dragX||1)*520,dragY< -65?-520:0);
+    if(Math.abs(dragX)>24||dragY< -22)close(Math.sign(dragX||1)*520,dragY< -22?-520:0);
     else{d.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease';d.style.transform='';d.style.opacity='';}
-    startX=startY=dragX=dragY=0;
+    dragging=false;startX=startY=dragX=dragY=0;
   };
   d.addEventListener('pointerup',finishSwipe);
   d.addEventListener('pointercancel',finishSwipe);

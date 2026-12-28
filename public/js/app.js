@@ -85,9 +85,9 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
       <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
-        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark">V</span><span class="pay-copy"><b>فودافون كاش</b><small>الدفع من محفظة فودافون</small></span><i class="pay-check"></i></label>
-        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark">O</span><span class="pay-copy"><b>أورنج كاش</b><small>الدفع من محفظة أورنج</small></span><i class="pay-check"></i></label>
-        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark">e&amp;</span><span class="pay-copy"><b>اتصالات كاش</b><small>الدفع من محفظة اتصالات</small></span><i class="pay-check"></i></label>
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark"><img src="https://images.alborsaanews.com/2023/03/v77I69VK-1678308983_456_47104_2022vodafonecash.-jpeg.webp" alt="Vodafone Cash"></span><span class="pay-copy"><b>فودافون كاش</b><small>الدفع من محفظة فودافون</small></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark"><img src="https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg" alt="Orange Cash"></span><span class="pay-copy"><b>أورنج كاش</b><small>الدفع من محفظة أورنج</small></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark"><img src="https://media.mobile.news/2025/8/large/16431299087896202508030144124412.jpg" alt="Etisalat Cash"></span><span class="pay-copy"><b>اتصالات كاش</b><small>الدفع من محفظة اتصالات</small></span><i class="pay-check"></i></label>
       </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
