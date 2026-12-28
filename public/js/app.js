@@ -57,7 +57,13 @@ function nav(page){const el=$('#nv'),i=page===''||page==='packages'?0:page==='or
   el.className='show';el.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('on',j===i));el.querySelector('.ind').style.transform=`translateX(${-i*100}%)`}
 
 /* ---------- الرئيسية والباقات ---------- */
-const grid=()=>S.cat.products.length?`<div class="grid">${S.cat.products.map((p,i)=>`<a class="pk" href="/package/${p.id}" data-link style="animation-delay:${i*50}ms">${ucA(p)}<b>${p.uc}</b><span style="color:var(--mu);font-size:13px">UC</span><div class="pr">${E(p.price)}</div></a>`).join('')}</div>`:tip('لا توجد باقات متاحة حاليًا.');
+const PK_ART=[
+  'https://images.hdqwalls.com/download/pubg-mobile-deadly-sickle-set-skin-4k-1o-3840x2400.jpg',
+  'https://rare-gallery.com/uploads/posts/342347-pubg-mobile-pubg-playerunknowns-battlegrounds-battle-royale-video-game-girls-mystical-feline-set.jpg',
+  'https://www.pubgmobile.com/images/event/phoenix_x_suit/kv/kv-0.jpg',
+  'https://www.jumbla.com/hubfs/Gold_Thumbnail.jpg'
+];
+const grid=()=>S.cat.products.length?`<div class="grid">${S.cat.products.map((p,i)=>`<a class="pk" href="/package/${p.id}" data-link style="--pk-art:url('${PK_ART[i%PK_ART.length]}');animation-delay:${i*50}ms"><div class="pk-info">${ucA(p)}<b>${p.uc}</b><span class="pk-unit">UC</span><div class="pr">${E(p.price)}</div></div></a>`).join('')}</div>`:tip('لا توجد باقات متاحة حاليًا.');
 const payLine=()=>{const m=S.cat.methods;return m.vodafone_cash&&m.sha7nawy?'فودافون كاش أو Sha7nawy Gate':m.sha7nawy?'Sha7nawy Gate':m.vodafone_cash?'فودافون كاش':'الدفع غير متاح حاليًا'};
 const footer=()=>`<footer class="ftr">${link('/support','الدعم والتواصل','lk')}${link('/help','المساعدة','lk')}${link('/privacy','سياسة الخصوصية','lk')}${link('/terms','الشروط والأحكام','lk')}<p>SH7NA – ${storeName()}</p></footer>`;
 const VIEWS={
