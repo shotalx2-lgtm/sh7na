@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 node --check server/app.js
 node --check server/providers/sha7nawy.js
 node --check public/js/app.js
+node --check public/sw.js
 node --check public/js/admin.js
 node --check tests/dev-server.js
 node --check tests/api.test.js
