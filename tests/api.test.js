@@ -253,3 +253,44 @@ test('إدارة الإشعارات: صلاحيات المدير، الإرسا�
   assert.ok(listing.data.campaigns.some(c => c.title === payload.title && c.recipient_count === sent.data.recipient_count));
   assert.equal((await call('/api/admin/notifications', { token: boss.access_token, body: { ...payload, title: '' } })).data.error, 'BAD_INPUT');
 });
+
+
+test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل لحسابات العملاء فقط', async () => {
+  const config = await call('/api/push/config');
+  assert.equal(config.status, 200);
+  assert.equal(config.data.enabled, true);
+  assert.equal(config.data.publicKey, 'test-vapid-public');
+
+  const subscribe = (who, endpoint) => call('/api/push/subscribe', { token: who.access_token, body: {
+    subscription: { endpoint, expirationTime: null, keys: { p256dh: 'test-public-key-material-123456789', auth: 'test-auth-secret-1234' } },
+  } });
+  const aEndpoint = 'https://push.example.test/subscription/alice-0001';
+  const bEndpoint = 'https://push.example.test/subscription/bob-0001';
+  assert.equal((await subscribe(alice, aEndpoint)).status, 200);
+  await create(boss, '5123456789');
+  assert.equal((await subscribe(boss, bEndpoint)).status, 200);
+  assert.equal((await subscribe(alice, 'bad-endpoint')).status, 400);
+  assert.equal((await subscribe(alice, aEndpoint)).status, 200, 'same account may refresh its device subscription');
+  assert.equal((await subscribe(boss, aEndpoint)).status, 409, 'a different account cannot take an existing device endpoint');
+
+  await call('/__test/push-sent', { body: {} });
+  const request_key = crypto.randomUUID();
+  const sent = await call('/api/admin/notifications', { token: boss.access_token, body: {
+    title: 'إشعار Push تجريبي', body: 'اختبار وصول الإشعار خارج الموقع.', request_key,
+  }});
+  assert.equal(sent.status, 200);
+  const delivered = (await call('/__test/push-sent')).data.deliveries;
+  assert.equal(delivered.length, 2);
+  assert.deepEqual(new Set(delivered.map(x => x.endpoint)), new Set([aEndpoint,bEndpoint]));
+  assert.ok(delivered.every(x => x.payload.title === 'إشعار Push تجريبي' && x.payload.url === '/notifications'));
+
+  assert.equal((await call('/api/push/unsubscribe', { token: alice.access_token, body: { endpoint: aEndpoint } })).status, 200);
+  await call('/__test/push-sent', { body: {} });
+  const second = await call('/api/admin/notifications', { token: boss.access_token, body: {
+    title: 'بعد إلغاء جهاز', body: 'يصل إلى الجهاز المشترك فقط.', request_key: crypto.randomUUID(),
+  }});
+  assert.equal(second.status, 200);
+  const remaining = (await call('/__test/push-sent')).data.deliveries;
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].endpoint, bEndpoint);
+});

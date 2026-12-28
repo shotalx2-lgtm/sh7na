@@ -1,2 +1,14 @@
-{"name":"sh7na","version":"2.0.0","private":true,"description":"SH7NA – شحنة: متجر شحن UC","engines":{"node":">=20"},
-"scripts":{"build":"node scripts/build.js","dev":"node scripts/build.js && node tests/dev-server.js","test:db":"sh tests/pg.sh","test":"sh tests/run.sh"}}
+{
+  "name": "sh7na",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SH7NA – شحنة: متجر شحن UC",
+  "engines": { "node": ">=20" },
+  "dependencies": { "web-push": "4.0.0" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && node tests/dev-server.js",
+    "test:db": "sh tests/pg.sh",
+    "test": "sh tests/run.sh"
+  }
+}

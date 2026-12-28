@@ -25,6 +25,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql postgresql-client
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
       - name: Run database, API and provider tests
         env:
           PGDATA_DIR: /tmp/sh7na-ci-pg

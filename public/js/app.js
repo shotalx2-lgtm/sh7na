@@ -1,6 +1,6 @@
 'use strict';
 /* متجر SH7NA – واجهة العميل */
-const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{}))};
+const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{})),push:null};
 const savePrefs=()=>store.set('sh7na.prefs',S.prefs);
 function theme(t){S.prefs.th=t;const r=document.documentElement;t==='system'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',t);savePrefs()}
 const app=()=>$('#app');
@@ -122,8 +122,24 @@ signup:async()=>{go('/',true);return null},
 forgot:async()=>{go('/',true);return null},
 reset:async()=>SESSION?auth('كلمة مرور جديدة','اختر كلمة مرور من 8 أحرف على الأقل',`<form data-f="reset"><input name="password" type="password" minlength="8" autocomplete="new-password" required aria-label="كلمة المرور الجديدة"><button class="btn g">حفظ</button></form>`):(go('/forgot',true),null),
 profile:async()=>{S.me=await api('me');return head('حسابي')+`<div class="cd row"><div class="logo" style="width:54px;height:54px;background:var(--s2)">${I('user',26)}</div><div><h3>${esc(S.me.name)}</h3><p>حساب زائر · لا يحتاج بريدًا إلكترونيًا</p></div></div><div class="cd" style="padding:4px 16px">${mr('list','طلباتي','/orders')}${mr('gear','الإعدادات','/settings')}${mr('help','الدعم والتواصل','/support')}${mr('info','مركز المساعدة','/help')}${mr('shield','سياسة الخصوصية','/privacy')}${mr('doc','الشروط والأحكام','/terms')}${S.me.is_admin?`<a class="mr" href="/admin">${I('lock',22,'var(--ic)')}<span style="flex:1">لوحة الإدارة</span>${I('fwd',18)}</a>`:''}</div><h3 class="sh">المظهر</h3><div class="row" style="margin-top:10px">${[['light','sun','عادي'],['dark','moon','داكن'],['system','phone','الجهاز']].map(t=>`<button class="opt themeb ${S.prefs.th===t[0]?'on':''}" data-a="theme" data-x="${t[0]}">${I(t[1],18)} ${t[2]}</button>`).join('')}</div><button class="btn o danger" data-a="logout">${I('out',18)} تسجيل الخروج</button>`},
-settings:async()=>{S.me=S.me||await api('me');const sw=(k,l,ic)=>`<button class="mr mrb" data-a="toggle" data-x="${k}" role="switch" aria-checked="${S.prefs[k]}">${I(ic,22,'var(--ic)')}<span style="flex:1">${l}</span><span class="sw ${S.prefs[k]?'on':''}"></span></button>`;
-  return head('الإعدادات','/profile')+`<h3 class="sh">الملف الشخصي</h3><form data-f="profile"><label class="fl2" for="nm">الاسم</label><input id="nm" name="name" value="${esc(S.me.name)}" maxlength="60" required><button class="btn o">حفظ الاسم</button></form><h3 class="sh">التفضيلات</h3><div class="cd" style="padding:4px 16px">${sw('snd','المؤثرات الصوتية','vol')}${'Notification' in window?sw('nt','إشعارات المتصفح أثناء فتح الموقع','bell'):''}</div>${'onbeforeinstallprompt' in window?`<button class="btn o" data-a="install">${I('phone',18)} تثبيت التطبيق على الهاتف</button>`:tip('على iPhone: من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».')}<h3 class="sh">المنطقة</h3><div class="cd">${rows([['الدولة','مصر'],['العملة','جنيه مصري (EGP)']])}</div><div class="tip">احتفظ بنفس المتصفح حتى تظل قادرًا على متابعة طلباتك.</div>`},
+settings:async()=>{S.me=S.me||await api('me');
+  let pushPanel='';
+  if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window){
+    try{
+      const cfg=await api('push/config');
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+      S.push={supported:true,configured:!!cfg.enabled,subscribed:!!subscription,permission:Notification.permission};
+      if(subscription&&cfg.enabled)await api('push/subscribe',{subscription:subscription.toJSON()});
+      pushPanel=cfg.enabled
+        ?`<div class="cd"><div class="row sp"><div><h3>إشعارات حتى عند إغلاق الموقع</h3><p style="font-size:13px;color:var(--mu);margin-top:5px">استقبل تحديثات الطلبات والإعلانات على هاتفك حتى لو أغلقت المتصفح.</p></div>${I('bell',26,'var(--ic)')}</div>${subscription
+          ?`<div class="row sp"><span class="stb" style="color:#22C55E;background:#22C55E22">مفعّلة على هذا الجهاز</span><button class="btn o" data-a="push-toggle" data-x="off">إيقاف</button></div>`
+          :`<button class="btn g" data-a="push-toggle" data-x="on">تفعيل إشعارات الهاتف</button>${Notification.permission==='denied'?'<p class="tip">الإذن مرفوض من المتصفح. افتح إعدادات الموقع في Chrome واسمح بالإشعارات ثم ارجع هنا.</p>':''}`}</div>`
+        :tip('خدمة إشعارات الهاتف غير مهيأة حاليًا.');
+    }catch(e){S.push={supported:true,configured:false,subscribed:false,permission:Notification.permission};pushPanel=tip('تعذر تجهيز إشعارات الهاتف. حدّث الصفحة وحاول مرة أخرى.')}
+  }else{S.push={supported:false};pushPanel=tip('هذا المتصفح لا يدعم إشعارات Push. على iPhone يجب تثبيت الموقع على الشاشة الرئيسية أولًا.')}
+  const sw=(k,l,ic)=>`<button class="mr mrb" data-a="toggle" data-x="${k}" role="switch" aria-checked="${S.prefs[k]}">${I(ic,22,'var(--ic)')}<span style="flex:1">${l}</span><span class="sw ${S.prefs[k]?'on':''}"></span></button>`;
+  return head('الإعدادات','/profile')+pushPanel+`<h3 class="sh">الملف الشخصي</h3><form data-f="profile"><label class="fl2" for="nm">الاسم</label><input id="nm" name="name" value="${esc(S.me.name)}" maxlength="60" required><button class="btn o">حفظ الاسم</button></form><h3 class="sh">التفضيلات</h3><div class="cd" style="padding:4px 16px">${sw('snd','المؤثرات الصوتية','vol')}${'Notification' in window?sw('nt','إشعارات المتصفح أثناء فتح الموقع','bell'):''}</div>${'onbeforeinstallprompt' in window?`<button class="btn o" data-a="install">${I('phone',18)} تثبيت التطبيق على الهاتف</button>`:tip('على iPhone: من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».')}<h3 class="sh">المنطقة</h3><div class="cd">${rows([['الدولة','مصر'],['العملة','جنيه مصري (EGP)']])}</div><div class="tip">احتفظ بنفس المتصفح حتى تظل قادرًا على متابعة طلباتك.</div>`},
 
 /* ---------- الدعم ---------- */
 support:async()=>{const s=S.cat.settings.support||{},q=new URLSearchParams(location.search).get('order')||'';
@@ -154,8 +170,7 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{const l=await api('notifications'),max=l.length?l[0].id:0;
-    if(S.nl&&max>S.seen)l.filter(x=>x.id>S.seen).reverse().forEach(x=>{toast(x.title,x.body,x.type==='shipped'||x.type==='paid');
-      if(S.prefs.nt&&document.hidden&&Notification.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification(x.title,{body:x.body,icon:'/icons/icon-192.png',lang:'ar',dir:'rtl'}))});
+    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>toast(x.title,x.body,x.type==='shipped'||x.type==='paid'));
     const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()}catch(e){}}
 
 /* ---------- الأحداث ---------- */
@@ -165,6 +180,35 @@ let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault(
 async function afterLogin(){S.me=await api('me');S.nl=null;S.seen=0;pollNotifications();const n=sessionStorage.getItem('sh7na.next');sessionStorage.removeItem('sh7na.next');go(n&&n.startsWith('/')&&!n.startsWith('//')?n:'/',true)}
 const ACT={
   back:x=>back(x),reload:()=>{S.cat=null;render()},theme:x=>{theme(x);render()},copy:x=>copy(x),
+  'push-toggle':async mode=>{
+    if(mode==='on'){
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))
+        return toast('غير مدعوم','هذا المتصفح لا يدعم إشعارات الهاتف.');
+      const permissionRequest=Notification.permission==='granted'?Promise.resolve('granted'):Notification.requestPermission();
+      const cfg=await api('push/config');
+      if(!cfg.enabled||!cfg.publicKey)throw new ApiError('PUSH_UNAVAILABLE','خدمة إشعارات الهاتف غير مهيأة.');
+      const permission=await permissionRequest;
+      if(permission!=='granted')return toast('لم يتم السماح بالإشعارات','اسمح بالإشعارات من إعدادات المتصفح ثم حاول مجددًا.');
+      const registration=await navigator.serviceWorker.ready;
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription)subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:(()=>{const b=cfg.publicKey.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b+'='.repeat((4-b.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0))})()
+      });
+      await api('push/subscribe',{subscription:subscription.toJSON()});
+      toast('تم تفعيل الإشعارات','ستصلك التحديثات حتى عند إغلاق الموقع.',true);
+      render();
+    }else{
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+      if(subscription){
+        await api('push/unsubscribe',{endpoint:subscription.endpoint});
+        await subscription.unsubscribe();
+      }
+      toast('تم إيقاف الإشعارات','لن تصلك إشعارات هذا الموقع على هذا الجهاز.',true);
+      render();
+    }
+  },
   toggle:async k=>{if(k==='nt'&&!S.prefs.nt&&Notification.permission!=='granted'){if(await Notification.requestPermission()!=='granted')return toast('الإشعارات محظورة','فعّلها من إعدادات المتصفح.')}S.prefs[k]=!S.prefs[k];savePrefs();render()},
   install:async()=>{if(!installEvt)return toast('التثبيت','استخدم «تثبيت التطبيق» من قائمة المتصفح.');installEvt.prompt();installEvt=null},
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
