@@ -84,7 +84,11 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     if(!Number.isSafeInteger(charge)||charge<5||charge>10000)h+=`<div class="warn">${I('alert',16,'#FFB020')} هذه الباقة خارج حد بوابة الدفع (من 5 إلى 10000 جنيه). اختر باقة أخرى أو تواصل مع الدعم.</div>`;
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
-      <select id="wm" name="wallet_method" required><option value="">اختر شبكة المحفظة</option><option value="vf_cash">فودافون كاش</option><option value="or_cash">أورنج كاش</option><option value="et_cash">اتصالات كاش</option></select>
+      <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark">V</span><span class="pay-copy"><b>فودافون كاش</b><small>الدفع من محفظة فودافون</small></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark">O</span><span class="pay-copy"><b>أورنج كاش</b><small>الدفع من محفظة أورنج</small></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark">e&amp;</span><span class="pay-copy"><b>اتصالات كاش</b><small>الدفع من محفظة اتصالات</small></span><i class="pay-check"></i></label>
+      </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
       <div class="warn">${I('shield',16,'#FFB020')} أدخل رقم المحفظة التي ستدفع منها. لا تدخل الرقم السري أو رمز OTP هنا مطلقًا.</div>
@@ -233,6 +237,12 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');
 document.addEventListener('submit',e=>{const f=e.target,h=FORM[f.dataset.f];if(!h)return;e.preventDefault();
   if(!navigator.onLine)return toast('لا يوجد اتصال','لا يمكن إتمام العملية بدون إنترنت.');
   busy(e.submitter,()=>h(Object.fromEntries(new FormData(f)),f))});
+document.addEventListener('change',e=>{
+  if(e.target.name==='wallet_method'){
+    const names={vf_cash:['فودافون كاش','تم اختيار فودافون كاش. أدخل رقم المحفظة للمتابعة.'],or_cash:['أورنج كاش','تم اختيار أورنج كاش. أدخل رقم المحفظة للمتابعة.'],et_cash:['اتصالات كاش','تم اختيار اتصالات كاش. أدخل رقم المحفظة للمتابعة.']};
+    const n=names[e.target.value];if(n)toast(n[0],n[1],true);
+  }
+});
 document.addEventListener('input',e=>{if(e.target.matches('[data-digits]'))e.target.value=e.target.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'')});
 addEventListener('popstate',render);
 const offline=()=>$('#off').hidden=navigator.onLine;addEventListener('online',()=>{offline();render()});addEventListener('offline',offline);

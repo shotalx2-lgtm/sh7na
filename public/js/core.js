@@ -51,18 +51,36 @@ function showNextToast(){
   d.setAttribute('role','status');
   d.innerHTML=`<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
   box.appendChild(d);
-  let closed=false;
-  const close=()=>{
+  let closed=false,startX=0,startY=0,dragX=0,dragY=0;
+  const close=(x=0,y=-1)=>{
     if(closed)return;
     closed=true;
-    d.classList.add('out');
+    d.style.transition='transform .32s cubic-bezier(.2,.8,.2,1),opacity .32s ease';
+    d.style.transform=`translate3d(${x}px,${y<0?-120:0}px,0) rotate(${x/22}deg)`;
+    d.style.opacity='0';
     setTimeout(()=>{
       d.remove();
       toastActive=false;
       showNextToast();
-    },380);
+    },340);
   };
-  setTimeout(close,4500);
+  d.addEventListener('pointerdown',e=>{startX=e.clientX;startY=e.clientY;dragX=0;dragY=0;d.style.transition='none';d.setPointerCapture?.(e.pointerId)});
+  d.addEventListener('pointermove',e=>{
+    if(!startX&&!startY)return;
+    dragX=e.clientX-startX;dragY=e.clientY-startY;
+    if((Math.abs(dragX)>Math.abs(dragY)&&Math.abs(dragX)>8)||Math.abs(dragY)>8){
+      d.style.transform=`translate3d(${dragX}px,${dragY}px,0) rotate(${dragX/24}deg)`;
+      d.style.opacity=String(Math.max(.35,1-Math.max(Math.abs(dragX),Math.abs(dragY))/260));
+    }
+  });
+  const finishSwipe=()=>{
+    if(Math.abs(dragX)>85||dragY< -65)close(Math.sign(dragX||1)*520,dragY< -65?-520:0);
+    else{d.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease';d.style.transform='';d.style.opacity='';}
+    startX=startY=dragX=dragY=0;
+  };
+  d.addEventListener('pointerup',finishSwipe);
+  d.addEventListener('pointercancel',finishSwipe);
+  setTimeout(()=>close(0,-1),5200);
 }
 function sheet(html){const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div>${html}</div>`;d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.remove()});document.body.appendChild(d);return d}
 function ask(title,text,yes,extra=''){return new Promise(res=>{const d=sheet(`<h2>${title}</h2><p>${text}</p>${extra}<button class="btn g" data-yes>${yes}</button><button class="btn o" data-close>إلغاء</button>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
