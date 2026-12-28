@@ -143,7 +143,7 @@ test('16-17 إشعارات البوابة: توقيع غير صحيح، بيان
   assert.equal((await get(o.order_no)).payment_status, 'pending', 'العودة من البوابة ليست دفعًا');
   assert.equal((await hook(ev, false)).status, 401);
   assert.equal((await hook({ ...ev, eventId: 'delivery-event-0002', data: { ...ev.data, amount: '1' } })).data.result, 'mismatch');
-  assert.equal((await hook({ ...ev, eventId: 'delivery-event-0003', data: { ...ev.data, currency: 'USD' } })).data.result, 'mismatch');
+  assert.equal((await hook({ ...ev, eventId: 'delivery-event-0003', data: { ...ev.data, currency: 'USD' } })).data.result, 'invalid_event_data');
   assert.equal((await hook({ ...ev, eventId: 'delivery-event-0004', data: { ...ev.data, number: '01112345678' } })).data.result, 'mismatch');
   assert.equal((await hook({ ...ev, eventId: 'delivery-event-0005', data: { ...ev.data, reference: 'UNKNOWN-123456' } })).data.result, 'unknown_transaction');
   assert.equal((await get(o.order_no)).payment_status, 'pending');
