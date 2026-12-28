@@ -98,7 +98,7 @@ async function sendPushSubscriptions(subscriptions, payload, pushClient = webPus
         await pushClient.sendNotification({
           endpoint: item.endpoint,
           keys: { p256dh: item.p256dh, auth: item.auth },
-        }, JSON.stringify(payload), { TTL: 86400, urgency: 'high' });
+        }, (()=>{const {ttl: _ttl=86400, ...message}=payload;return JSON.stringify(message)})(), { TTL: Number(payload.ttl)||86400, urgency: 'high' });
         sent++;
       } catch (error) {
         if (error && [404, 410].includes(error.statusCode)) {
@@ -316,7 +316,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           const order = await sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'idempotency_key']) });
           await pushUsers([uid], 'created', {
             title: 'تم استلام طلبك', body: 'تم إنشاء الطلب ' + order.order_no + ' وهو الآن في انتظار الدفع.',
-            url: '/result/' + encodeURIComponent(order.order_no), tag: 'order-' + order.order_no + '-created',
+            url: '/result/' + encodeURIComponent(order.order_no), tag: 'order-' + order.order_no + '-created', type: 'created', sent_at: Date.now(), ttl: 90,
           }, pushClient);
           return order;
         },

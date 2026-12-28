@@ -1,5 +1,5 @@
 /* SH7NA service worker: cache static assets and receive Web Push while the site is closed. */
-const V='sh7na-web-3';
+const V='sh7na-web-4';
 const A=['/','/style.css','/extra.css','/js/core.js','/js/app.js','/manifest.webmanifest','/assets/logo.png','/assets/uc.webp','/assets/uc-stack.webp','/assets/vodafone.jpg','/icons/icon-192.png','/icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
@@ -10,6 +10,7 @@ self.addEventListener('push',event=>{
     try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text()||''}}
     const openWindows=await clients.matchAll({type:'window',includeUncontrolled:true});
     if(openWindows.some(client=>client.visibilityState==='visible'))return;
+    if(data.type==='created'&&(!Number.isFinite(Number(data.sent_at))||Date.now()-Number(data.sent_at)>120000))return;
     const title=String(data.title||'شحنة SH7NA').slice(0,100);
     const body=String(data.body||'لديك تحديث جديد في طلبك.').slice(0,300);
     const rawUrl=String(data.url||'/notifications');

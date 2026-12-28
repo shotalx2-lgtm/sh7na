@@ -85,9 +85,9 @@ pay:async no=>{const o=await api('order?order_no='+encodeURIComponent(no));
     else h+=`<h3 class="sh">اختر المحفظة التي ستدفع منها</h3><form data-f="gateway" data-x="${o.order_no}">
       <label class="fl2" for="wm">نوع المحفظة</label>
       <div class="pay-methods" role="radiogroup" aria-label="اختر شبكة المحفظة">
-        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><img src="https://media.elbalad.news/2024/10/large/956/3/532.jpeg" alt="Vodafone Cash" loading="lazy"></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true"><img src="https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg" alt="Orange Cash" loading="lazy"></span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
-        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true"><img src="https://i2.wp.com/aleqaria.com.eg/images/2024/10/%D8%AA%D9%88%D9%82%D9%81-%D8%AE%D8%AF%D9%85%D8%A9-e-Cash-1730206886-0.jpg?resize=750%2C500&ssl=1" alt="e& money" loading="lazy"></span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option vf"><input type="radio" name="wallet_method" value="vf_cash" required><span class="pay-mark vf-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/08hq6PR9N_dxRxkai60TX5nkhwGpd__-1V9Dq9BmtBPCgyLw6U7h01yGkjr_hUInaNMDC1w1OGk4pfIyBvTMpzU%3Dw240-h480" alt="Vodafone Cash" loading="lazy"></span><span class="pay-copy"><b>فودافون كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option or"><input type="radio" name="wallet_method" value="or_cash" required><span class="pay-mark or-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/Hr3UMkaDEQFr3LtJYVI3I4GreP0E1Lr_JfYzIzoPuFWlrJb2Qgtl7GiSjREQAUSSVDCqZHMfOuL3KKcf91Rwyg%3Dw240-h480" alt="Orange Cash" loading="lazy"></span><span class="pay-copy"><b>أورنج كاش</b></span><i class="pay-check"></i></label>
+        <label class="pay-option et"><input type="radio" name="wallet_method" value="et_cash" required><span class="pay-mark et-mark" aria-hidden="true"><img src="https://play-lh.googleusercontent.com/xVcGLBUPmw3esZRJJselJJYZHGsJeAnO-2ymLE67uIVZyTTMVLt6BZMAr17FmwyS2KeZ_53zOj28zD39w4a1%3Dw240-h480" alt="e& money" loading="lazy"></span><span class="pay-copy"><b>اتصالات كاش</b></span><i class="pay-check"></i></label>
       </div>
       <label class="fl2" for="wn">رقم المحفظة (11 رقمًا)</label>
       <input id="wn" name="wallet_number" type="tel" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}" placeholder="01xxxxxxxxx" autocomplete="tel" required data-digits class="ltr">
@@ -112,7 +112,7 @@ result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no))
     ['رقم المحفظة',gatewayPayment.sender_phone||'—'],
     ['مبلغ التحويل',E(gatewayPayment.amount)],
   ])}${gatewayPayment.provider_message?`<div class="tip">${esc(gatewayPayment.provider_message)}</div>`:gatewayPayment.status==='pending'?'<div class="tip">افتح تطبيق المحفظة واتبع تعليمات بوابة الدفع لإكمال العملية. لا تشارك الرقم السري أو OTP مع أي شخص.</div>':''}</div>`:'';
-  return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p>${o.status==='awaiting_payment'||o.status==='review'?'<p style="font-size:12px;color:var(--mu);margin-top:9px">يتم التحقق من الحالة تلقائيًا دون تحديث الصفحة.</p>':''}</div>${details(o)}${gatewayInfo}
+  return head('حالة الطلب','/orders')+jp(o.payment_status==='paid'?2:1)+`<div class="cd" style="text-align:center;padding:22px 16px">${bad?`<div class="fx" style="--fc:${col}"><i>${I('x',40,'#fff')}</i></div>`:`<div class="fx ${o.status==='awaiting_payment'?'fx-wait':''}" style="--fc:${col}"><i>${I(o.status==='paid'?'check':'clock',40,'#fff')}</i></div>`}<h2 style="margin-top:16px">${T[0]}</h2><p>${esc(o.customer_note||T[1])}</p>${o.status==='awaiting_payment'||o.status==='review'?'<p style="font-size:12px;color:var(--mu);margin-top:9px">يتم التحقق من الحالة تلقائيًا دون تحديث الصفحة.</p>':''}</div>${details(o)}${gatewayInfo}
   ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع')+`<button class="btn o danger order-cancel" style="margin-top:10px" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
 track:async()=>head('متابعة الطلب')+`<form data-f="track"><label class="fl2" for="on">رقم الطلب</label><input id="on" name="order_no" class="ltr" placeholder="SH7NA-100001" required><button class="btn g">عرض الحالة</button></form>${link('/orders','كل طلباتي','btn o')}`,
 orders:async()=>{const l=await api('orders');return head('طلباتي')+(l.length?l.map(o=>`<div class="cd"><a class="row sp" href="/result/${o.order_no}" data-link style="color:inherit;text-decoration:none"><div><h3>${esc(o.product_name)}</h3><p><span class="yp">${E(o.price)}</span></p><p style="font-size:12px">${o.order_no} · ${D(o.created_at)}</p></div>${badge(o.status)}</a>${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?`<button class="btn o danger order-cancel" style="margin-top:12px;width:100%" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}</div>`).join(''):`<div class="cd" style="text-align:center">${I('list',36,'var(--mu)')}<p style="margin-top:8px">لا توجد طلبات بعد. اشحن لعبتك الأولى!</p>${link('/','عرض الباقات')}</div>`)+link('/track','متابعة طلب برقمه','btn o')},
@@ -173,9 +173,24 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
-  try{const l=await api('notifications'),max=l.length?l[0].id:0;
-    if(S.nl&&max>S.seen&&!document.hidden)l.filter(x=>x.id>S.seen).reverse().forEach(x=>{const msg=(x.title+' '+x.body).toLowerCase();const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand)});
-    const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()}catch(e){}}
+  try{
+    const l=await api('notifications'),ids=l.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
+    if(S.nl&&!document.hidden){
+      const fresh=l.filter(x=>(Number(x.id)||0)>S.seen).reverse();
+      for(const x of fresh){
+        if(!['paid','shipped','cancelled','problem','created','preparing','support'].includes(x.type))continue;
+        if(x.type==='created'){
+          const age=Date.now()-Date.parse(x.created_at||'');
+          if(!x.order_no||!Number.isFinite(age)||age<0||age>120000)continue;
+          try{const order=await api('order?order_no='+encodeURIComponent(x.order_no));if(order.order_no!==x.order_no)continue}catch(e){continue}
+        }
+        const msg=(x.title+' '+x.body).toLowerCase();
+        const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';
+        toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand);
+      }
+    }
+    const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()
+  }catch(e){}}
 
 /* ---------- الأحداث ---------- */
 const busy=async(btn,fn)=>{if(btn?.disabled)return;if(btn)btn.disabled=true;
@@ -217,7 +232,7 @@ const ACT={
   install:async()=>{if(!installEvt)return toast('تثبيت شحنة','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
   logout:async()=>toast('جلسة الزائر','لا تسجل الخروج حتى لا تفقد الوصول إلى طلباتك من هذا الجهاز.'),
 
-  cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد؟ سيتم إلغاء الطلب فورًا. إذا كنت قد حوّلت المبلغ فلا تُلغِه قبل التواصل مع الدعم.','نعم، ألغِ الطلب','', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
+  cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد أنك تريد إلغاء هذا الطلب؟','نعم، ألغِ الطلب','<div class="cancel-warning"><b>تنبيه مهم</b><span>إذا كنت قد حوّلت المبلغ بالفعل، لا تُلغِ الطلب قبل التواصل مع الدعم.</span></div>', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
   'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
