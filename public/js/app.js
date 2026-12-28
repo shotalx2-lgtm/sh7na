@@ -116,8 +116,8 @@ result:async(no,n)=>{const o=await api('order?order_no='+encodeURIComponent(no))
   ${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?link('/pay/'+o.order_no,'الانتقال للدفع')+`<button class="btn o danger order-cancel" style="margin-top:10px" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}${link('/support?order='+o.order_no,'التواصل مع الدعم','btn o')}${link('/','العودة إلى المتجر','btn o')}`},
 track:async()=>head('متابعة الطلب')+`<form data-f="track"><label class="fl2" for="on">رقم الطلب</label><input id="on" name="order_no" class="ltr" placeholder="SH7NA-100001" required><button class="btn g">عرض الحالة</button></form>${link('/orders','كل طلباتي','btn o')}`,
 orders:async()=>{const l=await api('orders');return head('طلباتي')+(l.length?l.map(o=>`<div class="cd"><a class="row sp" href="/result/${o.order_no}" data-link style="color:inherit;text-decoration:none"><div><h3>${esc(o.product_name)}</h3><p><span class="yp">${E(o.price)}</span></p><p style="font-size:12px">${o.order_no} · ${D(o.created_at)}</p></div>${badge(o.status)}</a>${o.order_state==='active'&&['pending','failed'].includes(o.payment_status)?`<button class="btn o danger order-cancel" style="margin-top:12px;width:100%" data-a="cancel" data-x="${o.order_no}">إلغاء الطلب</button>`:''}</div>`).join(''):`<div class="cd" style="text-align:center">${I('list',36,'var(--mu)')}<p style="margin-top:8px">لا توجد طلبات بعد. اشحن لعبتك الأولى!</p>${link('/','عرض الباقات')}</div>`)+link('/track','متابعة طلب برقمه','btn o')},
-notifications:async()=>{S.nl=await api('notifications');const L=S.nl;if(L.some(x=>!x.read))api('notifications/read',{}).catch(()=>{});
-  const K={paid:['ok','check'],shipped:['ok','check'],cancelled:['err','x'],problem:['err','alert'],created:['wait','clock'],preparing:['info','clock'],support:['info','help']};
+notifications:async()=>{const all=await api('notifications');const L=all.filter(x=>['paid','shipped','cancelled','problem','support'].includes(x.type));S.nl=L;if(L.some(x=>!x.read))api('notifications/read',{}).catch(()=>{});
+  const K={paid:['ok','check'],shipped:['ok','check'],cancelled:['err','x'],problem:['err','alert'],support:['info','help']};
   return head('الإشعارات')+(L.length?L.map(x=>{const k=K[x.type]||['info','bell'];return`<${x.order_no?`a href="/result/${x.order_no}" data-link`:'div'} class="nc k-${k[0]} ${x.read?'rd':''}"><div class="ni">${I(k[1],22,'var(--c)')}</div><div class="nb2"><h4>${esc(x.title)}</h4><p class="b">${esc(x.body)}</p><div class="nf"><span>${D(x.created_at)}</span></div></div></${x.order_no?'a':'div'}>`}).join(''):`<div class="ne"><div class="ci">${I('bell',44,'var(--mu)')}</div><h3>لا توجد إشعارات بعد</h3></div>`)},
 
 /* ---------- الحساب ---------- */
@@ -174,22 +174,17 @@ function playSnd(){if(!S.prefs.snd)return;new Audio('/assets/success.wav').play(
 /* ---------- الإشعارات ---------- */
 async function pollNotifications(){if(!SESSION||document.visibilityState==='hidden'&&!S.prefs.nt)return;
   try{
-    const l=await api('notifications'),ids=l.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
+    const all=await api('notifications'),ids=all.map(x=>Number(x.id)||0),max=ids.length?Math.max(...ids):0;
+    const important=all.filter(x=>['paid','shipped','cancelled','problem','support'].includes(x.type));
     if(S.nl&&!document.hidden){
-      const fresh=l.filter(x=>(Number(x.id)||0)>S.seen).reverse();
+      const fresh=important.filter(x=>(Number(x.id)||0)>S.seen).reverse();
       for(const x of fresh){
-        if(!['paid','shipped','cancelled','problem','created','preparing','support'].includes(x.type))continue;
-        if(x.type==='created'){
-          const age=Date.now()-Date.parse(x.created_at||'');
-          if(!x.order_no||!Number.isFinite(age)||age<0||age>120000)continue;
-          try{const order=await api('order?order_no='+encodeURIComponent(x.order_no));if(order.order_no!==x.order_no)continue}catch(e){continue}
-        }
         const msg=(x.title+' '+x.body).toLowerCase();
         const brand=msg.includes('فودافون')||msg.includes('vodafone')?'vodafone':msg.includes('اورنج')||msg.includes('orange')?'orange':msg.includes('اتصالات')||msg.includes('etisalat')||msg.includes('e&')?'etisalat':'';
         toast(x.title,x.body,x.type==='shipped'||x.type==='paid',brand);
       }
     }
-    const first=!S.nl;S.nl=l;S.seen=max;if(first&&route().length===0)render()
+    const first=!S.nl;S.nl=important;S.seen=max;if(first&&route().length===0)render()
   }catch(e){}}
 
 /* ---------- الأحداث ---------- */
