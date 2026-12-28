@@ -42,7 +42,7 @@ async function request(path, { method = 'GET', body } = {}) {
   return json;
 }
 
-function verifyWebhook(rawBody, headers = {}) {
+let productCache = null;\nlet productCacheUntil = 0;\n\nfunction verifyWebhook(rawBody, headers = {}) {
   if (!isTest()) return { valid: false, reason: 'test_mode_only' };
   const signature = String(headers['x-ct-webhook-signature'] || headers['X-CT-Webhook-Signature'] || '').trim().toLowerCase();
   const legacy = String(headers['x-ct-signature'] || headers['X-CT-Signature'] || '').trim().toLowerCase();
