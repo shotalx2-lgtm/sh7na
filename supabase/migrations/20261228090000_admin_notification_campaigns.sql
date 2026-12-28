@@ -19,7 +19,7 @@ create trigger notification_campaigns_no_truncate
   for each statement execute function public.forbid_change();
 
 create function public.admin_notifications(p jsonb)
-returns jsonb language plpgsql stable security definer set search_path = '' as $
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog as $$
 begin
   perform public.require_admin(p);
   return pg_catalog.jsonb_build_object(
@@ -31,9 +31,9 @@ begin
 end $$;
 
 create function public.admin_send_notification(p jsonb)
-returns jsonb language plpgsql security definer set search_path = '' as $
+returns jsonb language plpgsql security definer set search_path = pg_catalog as $$
 declare
-  who text := require_admin(p);
+  who text := public.require_admin(p);
   request_id pg_catalog.uuid;
   title_text text := trim(coalesce(p->>'title',''));
   body_text text := trim(coalesce(p->>'body',''));
