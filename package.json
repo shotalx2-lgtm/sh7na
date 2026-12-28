@@ -3,8 +3,12 @@
   "version": "2.0.0",
   "private": true,
   "description": "SH7NA – شحنة: متجر شحن UC",
-  "engines": { "node": ">=20" },
-  "dependencies": { "web-push": "4.0.0" },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "web-push": "3.6.7"
+  },
   "scripts": {
     "build": "node scripts/build.js",
     "dev": "node scripts/build.js && node tests/dev-server.js",
