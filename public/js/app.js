@@ -34,7 +34,12 @@ const problem=m=>`<div class="ne"><div class="ci">${I('alert',44,'var(--mu)')}</
 async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}return S.cat}
 const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
 
-async function render(){
+async function accountBar(){
+  const signed=!!SESSION?.email;
+  return `<div class="account-bar"><a class="account-brand" href="/" data-link><img src="/assets/logo.png" alt="SH7NA"><span>شحنة</span></a><div class="account-actions">${signed?'<a class="account-profile" href="/profile" data-link>'+I('user',17)+' حسابي</a><button class="account-logout" data-a="logout">'+I('out',16)+' خروج</button>':link('/login','تسجيل الدخول','account-login')}</div></div>`;
+}
+
+function render(){
   const n=++NAV;clearTimeout(POLL);const [page='',arg]=route();
   document.querySelectorAll('.sheet').forEach(e=>e.remove());
   document.documentElement.classList.remove('dn');
@@ -44,7 +49,7 @@ async function render(){
   const view=VIEWS[page];
   if(!view)return paint(n,head('الصفحة غير موجودة')+`<div class="ne"><h3>الرابط غير صحيح</h3>${link('/','العودة للرئيسية')}</div>`);
   document.documentElement.classList.add('sh7na-refreshing');
-  try{if(!['privacy','terms'].includes(page))await catalog(false);paint(n,await view(arg,n))}
+  try{if(!['privacy','terms'].includes(page))await catalog(false);paint(n,accountBar()+await view(arg,n))}
   catch(e){if(e.code==='UNAUTHORIZED'){sessionStorage.setItem('sh7na.next',location.pathname);go('/login',true)}else paint(n,head(TITLES[page]||'')+problem(e instanceof ApiError?e.message:'تعذر تحميل الصفحة.'))}
   finally{if(n===NAV)document.documentElement.classList.remove('sh7na-refreshing')}
 }
@@ -62,7 +67,7 @@ const payLine=()=>{const m=S.cat.methods;return m.vodafone_cash&&m.sha7nawy?'ف�
 const footer=()=>`<footer class="ftr">${link('/support','الدعم والتواصل','lk')}${link('/help','المساعدة','lk')}${link('/privacy','سياسة الخصوصية','lk')}${link('/terms','الشروط والأحكام','lk')}<p>SH7NA – ${storeName()}</p></footer>`;
 const VIEWS={
 '':async()=>{const u=(S.nl||[]).filter(x=>!x.read).length,a=S.cat.settings.site?.announcement;
-  return`<div class="hz"><div class="hs">${HERO}</div><div class="hf"></div><div class="ht row sp"><div class="row"><img class="hlogo" src="${logo()}" alt="SH7NA"><div><p style="color:#ffffffcc">${SESSION?'مرحبًا':'SH7NA'}</p><h2 style="color:#fff">${SESSION?esc(S.me?.name||''):storeName()}</h2></div></div>${SESSION?`<a class="bell" href="/notifications" data-link aria-label="الإشعارات">${I('bell',22,'#fff')}${u?`<i class="dot">${u}</i>`:''}</a>`:link('/login','دخول','pill')}</div><div class="hb"><span class="chip">${I('check',14,'var(--oa)')} شحن بالـ ID</span><h1>ببجي موبايل</h1><p>اشحن UC · ${payLine()}</p></div></div>
+  return`<div class="hz"><div class="hs">${HERO}</div><div class="hf"></div><div class="ht row sp"><div class="row"><img class="hlogo" src="${logo()}" alt="SH7NA"><div><p style="color:#ffffffcc">${SESSION?'مرحبًا':'SH7NA'}</p><h2 style="color:#fff">${SESSION?esc(S.me?.name||''):storeName()}</h2></div></div>${SESSION?`<a class="bell" href="/notifications" data-link aria-label="الإشعارات">${I('bell',22,'#fff')}${u?`<i class="dot">${u}</i>`:''}</a>`:''}</div><div class="hb"><span class="chip">${I('check',14,'var(--oa)')} شحن بالـ ID</span><h1>ببجي موبايل</h1><p>اشحن UC · ${payLine()}</p></div></div>
   ${a?`<div class="warn">${I('bell',16,'#FFB020')} ${esc(a)}</div>`:''}${tip('لا نطلب كلمة مرور حسابك أبدًا، الشحن بالـ ID فقط.')}<h3 class="sh">اختر باقة UC</h3>${grid()}
   <div class="cd row">${I('shield',24,'var(--ic)')}<div><h3>الشحن يدوي بعد تأكيد الدفع</h3><p>ننفذ الشحن بعد التأكد من وصول المبلغ، وتتابع الحالة من «طلباتي».</p></div></div>${footer()}`},
 packages:async()=>head('باقات PUBG UC')+grid()+footer(),
