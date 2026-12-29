@@ -34,11 +34,8 @@ const problem=m=>`<div class="ne"><div class="ci">${I('alert',44,'var(--mu)')}</
 async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}return S.cat}
 const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
 
-function accountBar(){
-  if(['login','signup','forgot','reset','verify-email','finish-signup'].includes(route()[0]))return '';
-  const signed=!!SESSION?.email;
-  return `<div class="account-entry"><button class="account-entry-trigger" type="button" data-account-toggle aria-expanded="false"> ${signed?'حسابي':'تسجيل الدخول'} </button><div class="account-entry-panel" aria-hidden="true">${signed?'<a href="/profile" data-link>حسابي</a><button type="button" data-a="logout">تسجيل الخروج</button>':'<a href="/login" data-link>تسجيل الدخول</a>'}</div></div>`;
-}
+function accountBar(){return ''}
+function accountControl(){if(['login','signup','forgot','reset','verify-email','finish-signup'].includes(route()[0]))return '';const signed=!!SESSION?.email;return `<div class="hero-account"><button class="hero-account-trigger" type="button" data-account-toggle aria-expanded="false">${signed?'حسابي':'تسجيل الدخول'}</button><div class="hero-account-panel" aria-hidden="true">${signed?'<a href="/profile" data-link>حسابي</a><button type="button" data-a="logout">تسجيل الخروج</button>':'<a href="/login" data-link>تسجيل الدخول</a>'}</div></div>`}
 
 async function render(){
   const n=++NAV;clearTimeout(POLL);const [page='',arg]=route();
@@ -68,7 +65,7 @@ const payLine=()=>{const m=S.cat.methods;return m.vodafone_cash&&m.sha7nawy?'ف�
 const footer=()=>`<footer class="ftr">${link('/support','الدعم والتواصل','lk')}${link('/help','المساعدة','lk')}${link('/privacy','سياسة الخصوصية','lk')}${link('/terms','الشروط والأحكام','lk')}<p>SH7NA – ${storeName()}</p></footer>`;
 const VIEWS={
 '':async()=>{const u=(S.nl||[]).filter(x=>!x.read).length,a=S.cat.settings.site?.announcement;
-  return`<div class="hz"><div class="hs">${HERO}</div><div class="hf"></div><div class="ht row sp"><div class="row"><img class="hlogo" src="${logo()}" alt="SH7NA"><div><p style="color:#ffffffcc">${SESSION?'مرحبًا':'SH7NA'}</p><h2 style="color:#fff">${SESSION?esc(S.me?.name||''):storeName()}</h2></div></div>${SESSION?`<a class="bell" href="/notifications" data-link aria-label="الإشعارات">${I('bell',22,'#fff')}${u?`<i class="dot">${u}</i>`:''}</a>`:''}</div><div class="hb"><span class="chip">${I('check',14,'var(--oa)')} شحن بالـ ID</span><h1>ببجي موبايل</h1><p>اشحن UC · ${payLine()}</p></div></div>
+  return`<div class="hz"><div class="hs">${HERO}</div><div class="hf"></div><div class="ht row sp"><div class="row"><img class="hlogo" src="${logo()}" alt="SH7NA"><div><p style="color:#ffffffcc">${SESSION?'مرحبًا':'SH7NA'}</p><h2 style="color:#fff">${SESSION?esc(S.me?.name||''):storeName()}</h2></div></div><div class="hero-head-actions">${SESSION?`<a class="bell" href="/notifications" data-link aria-label="الإشعارات">${I('bell',22,'#fff')}${u?`<i class="dot">${u}</i>`:''}</a>`:'' }${accountControl()}</div></div><div class="hb"><span class="chip">${I('check',14,'var(--oa)')} شحن بالـ ID</span><h1>ببجي موبايل</h1><p>اشحن UC · ${payLine()}</p></div></div>
   ${a?`<div class="warn">${I('bell',16,'#FFB020')} ${esc(a)}</div>`:''}${tip('لا نطلب كلمة مرور حسابك أبدًا، الشحن بالـ ID فقط.')}<h3 class="sh">اختر باقة UC</h3>${grid()}
   <div class="cd row">${I('shield',24,'var(--ic)')}<div><h3>الشحن يدوي بعد تأكيد الدفع</h3><p>ننفذ الشحن بعد التأكد من وصول المبلغ، وتتابع الحالة من «طلباتي».</p></div></div>${footer()}`},
 packages:async()=>head('باقات PUBG UC')+grid()+footer(),
@@ -242,7 +239,7 @@ const ACT={
   },
   toggle:async k=>{if(k==='nt'&&!S.prefs.nt&&Notification.permission!=='granted'){if(await Notification.requestPermission()!=='granted')return toast('الإشعارات محظورة','فعّلها من إعدادات المتصفح.')}S.prefs[k]=!S.prefs[k];savePrefs();render()},
   install:async()=>{if(!installEvt)return toast('تثبيت شحنة','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
-  logout:async()=>{await archiveAccountOrders();const access=await token();if(access)try{await authCall('logout',{},'POST',access)}catch(e){}setSession(null);S.me=null;S.nl=null;S.seen=0;try{setSession(await authCall('signup',{}))}catch(e){toast('تم حفظ طلباتك على الجهاز','لم نتمكن من بدء جلسة زائر جديدة. أعد تحميل الصفحة للمتابعة.',true);go('/',true);return}await render();toast('تم تسجيل الخروج','طلباتك السابقة محفوظة في هذا الجهاز، وستظهر مع أي حساب تسجّل به من هنا.',true)},
+  logout:async()=>{const access=await token();void archiveAccountOrders();setSession(null);S.me=null;S.nl=null;S.seen=0;go('/',true);toast('تم تسجيل الخروج','طلباتك السابقة محفوظة على هذا الجهاز.',true);if(access)authCall('logout',{},'POST',access).catch(()=>{});authCall('signup',{}).then(session=>{if(!SESSION){setSession(session);if(!route().length)render()}}).catch(()=>toast('تعذر بدء جلسة الزائر','تحقق من الاتصال بالإنترنت قبل إنشاء طلب جديد.'))},
 
   cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد أنك تريد إلغاء هذا الطلب؟','نعم، ألغِ الطلب','<div class="cancel-warning"><b>تنبيه مهم</b><span>إذا كنت قد حوّلت المبلغ بالفعل، لا تُلغِ الطلب قبل التواصل مع الدعم.</span></div>', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
   'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
@@ -262,8 +259,8 @@ const FORM={
   ticket:async d=>{await api('tickets',d);toast('وصلت رسالتك','سيظهر الرد هنا وفي الإشعارات.',true);render()}};
 document.addEventListener('click',e=>{
   const trigger=e.target.closest('[data-account-toggle]');
-  if(trigger){const root=trigger.closest('.account-entry'),open=root.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(open));root.querySelector('.account-entry-panel').setAttribute('aria-hidden',String(!open));return}
-  if(!e.target.closest('.account-entry'))document.querySelectorAll('.account-entry.is-open').forEach(root=>{root.classList.remove('is-open');root.querySelector('[data-account-toggle]')?.setAttribute('aria-expanded','false');root.querySelector('.account-entry-panel')?.setAttribute('aria-hidden','true')});
+  if(trigger){const root=trigger.closest('.hero-account'),open=root.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(open));root.querySelector('.hero-account-panel').setAttribute('aria-hidden',String(!open));return}
+  if(!e.target.closest('.hero-account'))document.querySelectorAll('.hero-account.is-open').forEach(root=>{root.classList.remove('is-open');root.querySelector('[data-account-toggle]')?.setAttribute('aria-expanded','false');root.querySelector('.hero-account-panel')?.setAttribute('aria-hidden','true')});
   const a=e.target.closest('a[data-link]');
   if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();const u=new URL(a.href);history.pushState({},'',u.pathname+u.search);depth++;render();return}
   const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])busy(b.tagName==='BUTTON'?b:null,async()=>ACT[b.dataset.a](b.dataset.x))});
