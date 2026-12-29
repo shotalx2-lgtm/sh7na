@@ -22,10 +22,39 @@ let SESSION=store.get('sh7na.session',null),CONF=null;
 async function config(){if(!CONF){const r=await fetch('/api/config');CONF=await r.json()}return CONF}
 function setSession(s){SESSION=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),email:(s.user&&s.user.email)||(SESSION&&SESSION.email)||''}:null;store.set('sh7na.session',SESSION)}
 class ApiError extends Error{constructor(code,msg){super(msg);this.code=code}}
+async function authRedirect(path){
+  const c=await config();
+  const configured=String(c.siteUrl||'').trim();
+  const localHost=['localhost','127.0.0.1','::1'].includes(location.hostname);
+  const base=configured|| (localHost?'https://sh7na.vercel.app':location.origin);
+  const target=new URL(path,base.endsWith('/')?base:base+'/');
+  if(target.protocol!=='https:'&&!['localhost','127.0.0.1','::1'].includes(target.hostname))
+    throw new ApiError('AUTH_REDIRECT','تعذر تجهيز رابط آمن لإكمال العملية.');
+  return target.toString();
+}
 async function authCall(path,body,method='POST',token){const c=await config();if(!c.configured)throw new ApiError('NOT_CONFIGURED','المتجر غير مربوط بقاعدة البيانات بعد.');
   let r;try{r=await fetch(c.supabaseUrl+'/auth/v1/'+path,{method,headers:{apikey:c.supabaseAnonKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new ApiError('OFFLINE','تعذر الاتصال. تأكد من الإنترنت.')}
   const d=await r.json().catch(()=>({}));
-  if(!r.ok){const m=d.error_description||d.msg||d.message||'';throw new ApiError('AUTH',/invalid login/i.test(m)?'البريد أو كلمة المرور غير صحيحة.':/already registered/i.test(m)?'هذا البريد مسجل بالفعل.':/not confirmed/i.test(m)?'أكّد بريدك الإلكتروني أولًا من الرسالة التي وصلتك.':/password/i.test(m)?'كلمة المرور ضعيفة (8 أحرف على الأقل).':r.status==429?'محاولات كثيرة. انتظر قليلًا.':'تعذر إتمام العملية.')}
+  if(!r.ok){
+    const code=String(d.code||d.error_code||d.error||'').toLowerCase();
+    const raw=[d.error_description,d.msg,d.message,d.error].filter(x=>typeof x==='string').join(' ').toLowerCase();
+    const detail=code+' '+raw;
+    const message=/email_exists|user_already_exists|already registered|already been registered|email address has already/.test(detail)
+      ?'هذا البريد مسجل بالفعل. سجّل الدخول أو استخدم «نسيت كلمة المرور».'
+      :/over_email_send_rate_limit|email rate limit|only request this after/.test(detail)
+        ?'طلبت إرسال رسالة مؤخرًا. انتظر دقيقة ثم حاول مرة واحدة.'
+        :/invalid login|invalid_credentials/.test(detail)
+          ?'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
+          :/not confirmed|email_not_confirmed/.test(detail)
+            ?'أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولًا.'
+            :/weak_password|password/.test(detail)
+              ?'كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.'
+              :/redirect|not allowed/.test(detail)
+                ?'رابط العودة غير معتمد في إعدادات الموقع. تواصل مع إدارة شحنة.'
+                :r.status===429?'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.':'تعذر إتمام العملية. حاول مرة أخرى.';
+    console.warn('Supabase Auth request failed',{path,status:r.status,code:code||'unknown'});
+    throw new ApiError('AUTH',message);
+  }
   return d}
 let refreshing=null;
 async function token(){if(!SESSION)return null;if(SESSION.expires_at-60>Date.now()/1000)return SESSION.access_token;
