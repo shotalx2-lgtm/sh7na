@@ -360,7 +360,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
         const b = await readJson(req, 8000);
         const phone = normalizeAuthPhone(b.phone);
         const code = String(b.token || '').trim();
-        if (!/^\\d{4,8}$/.test(code)) fail('BAD_INPUT');
+        if (!/^\d{4,8}$/.test(code)) fail('BAD_INPUT');
         if (!await authGuard(req, 'verify', 'phone:' + phone)) fail('AUTH_RATE_LIMITED');
         const result = await sb.call('/auth/v1/verify', {
           body: { type: 'sms', phone, token: code },
