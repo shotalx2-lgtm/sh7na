@@ -12,7 +12,7 @@
    لا تشغّل `tests/supabase_stub.sql` على Supabase.
 3. من **Project Settings > API** انسخ: `Project URL` و `anon key` و `service_role key` (السري للخادم فقط).
 4. من **Authentication > URL Configuration**: ضع رابط موقعك في `Site URL`، وأضف في `Redirect URLs`:
-   `https://YOUR-DOMAIN/login` و `https://YOUR-DOMAIN/reset`
+   `https://YOUR-DOMAIN/` و `https://YOUR-DOMAIN/finish-signup` و `https://YOUR-DOMAIN/reset`
 5. من **Authentication > Providers > Email** اترك تأكيد البريد مفعّلًا. للإنتاج اضبط **SMTP** خاصًا بك؛ بريد Supabase الافتراضي محدود جدًا.
 6. اجعل الحد الأدنى لكلمة المرور 8.
 
@@ -27,3 +27,9 @@
 ## أول ضبط من لوحة الإدارة > الإعدادات
 - فودافون كاش: رقم محفظتك واسم صاحبها ثم فعّلها. بدونها لا توجد وسيلة دفع.
 - بيانات الدعم (اختياري). لا تظهر أي وسيلة تواصل قبل كتابتها.
+
+
+### مهم لموقع شحنة المنشور
+- اجعل **Site URL** هو عنوان الإنتاج فقط، وليس `localhost`. العنوان الافتراضي للمشروع حاليًا: `https://sh7na.vercel.app`.
+- أضف عناوين الإنتاج التالية إلى **Redirect URLs**: `https://sh7na.vercel.app/` و `https://sh7na.vercel.app/finish-signup` و `https://sh7na.vercel.app/reset`. أضف المسارات نفسها للنطاق المخصص عند استخدامه.
+- في قالب رسالة تأكيد البريد/استعادة كلمة المرور، لا تضع `localhost` يدويًا. استخدم رابط التأكيد الذي يولّده Supabase (`{{ .ConfirmationURL }}`)؛ وعند استعمال رابط إعادة توجيه مخصص تأكد أن القالب يعتمد وجهة إعادة التوجيه المسموح بها.
