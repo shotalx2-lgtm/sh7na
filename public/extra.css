@@ -283,3 +283,36 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 @media(prefers-reduced-motion:reduce){
   .hero-head-actions,.hero-head-actions *{transition:none!important}
 }
+
+
+/* Compact iPhone Dynamic Island-style site notifications */
+#ts{
+  top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+  left:0!important;right:0!important;
+  display:flex!important;justify-content:center!important;align-items:flex-start!important;
+  padding:0 12px!important;gap:6px!important;pointer-events:none!important;
+}
+#ts .island-toast{
+  pointer-events:auto!important;
+  display:flex!important;align-items:center!important;gap:9px!important;
+  width:max-content!important;min-width:0!important;
+  max-width:min(340px,calc(100vw - 28px))!important;
+  padding:9px 14px!important;
+  border:1px solid #303030!important;border-radius:999px!important;
+  background:#090909!important;color:#fff!important;
+  box-shadow:0 7px 22px #0005!important;
+  animation:island-in .22s cubic-bezier(.2,.8,.2,1) both!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#ts .island-toast .island-indicator{
+  width:8px;height:8px;flex:0 0 8px;border-radius:50%;
+  background:#f5cc28;box-shadow:0 0 9px #f5cc2866;
+}
+#ts .island-toast.ok .island-indicator{background:#35d47a;box-shadow:0 0 9px #35d47a66}
+#ts .island-toast .tt{min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#ts .island-toast .tt b{font-size:12px;line-height:1.35;color:#fff;white-space:nowrap}
+#ts .island-toast .tt p{margin:0!important;font-size:11px!important;line-height:1.35!important;color:#c9c9c9!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+@keyframes island-in{from{opacity:0;transform:translateY(-12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ht .hero-greeting{margin:0!important;font-size:10px!important;line-height:1.25!important;font-weight:600!important;color:#ffffffbb!important}
+.ht .hero-user-name{margin:1px 0 0!important;font-size:14px!important;line-height:1.3!important;font-weight:800!important}
+@media(prefers-reduced-motion:reduce){#ts .island-toast{animation:none!important}}
