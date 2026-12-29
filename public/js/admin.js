@@ -61,7 +61,7 @@ const ACT={reload:()=>render(),copy:x=>copy(x),open:x=>location.hash='order/'+x,
   product:x=>productForm(PRODUCTS.find(p=>String(p.id)===x)),
   visible:async x=>{const p=PRODUCTS.find(q=>String(q.id)===x);await api('admin/products',{...p,active:!p.active});render()}};
 const FORM={
-  login:async d=>{setSession(await authCall('token?grant_type=password',d));await render()},
+  login:async d=>{setSession(await authBackend('login',{email:d.email,password:d.password}));await render()},
   search:async d=>{F.q=d.q;F.status=d.status;await render()},
   reply:async(d,f)=>{await api('admin/tickets',{id:f.dataset.x,reply:d.reply});render()},
   product:async(d,f)=>{await api('admin/products',{...d,id:f.dataset.x,active:!!d.active});toast('تم حفظ الباقة','',true);render()},
