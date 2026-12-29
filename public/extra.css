@@ -219,3 +219,15 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .account-logout{color:#c43b42;border:1px solid #d84b4b44;background:#d84b4b0c;cursor:pointer}
 .account-login:active,.account-profile:active,.account-logout:active{transform:scale(.97)}
 @media(max-width:420px){.account-bar{margin-bottom:10px;padding:8px 10px}.account-brand{font-size:13px}.account-brand img{width:30px;height:30px}.account-login,.account-profile,.account-logout{min-height:36px;padding:0 10px;font-size:12px}}
+
+/* Compact animated account drawer — integrated with SH7NA storefront */
+.account-entry{position:relative;z-index:30;display:flex;justify-content:flex-start;max-width:920px;margin:0 auto 8px;direction:rtl}
+.account-entry-trigger{min-width:112px;min-height:37px;padding:0 15px;border:1px solid color-mix(in srgb,var(--pr) 35%,var(--bd));border-radius:12px;background:linear-gradient(120deg,color-mix(in srgb,var(--cd) 94%,var(--pr) 6%),var(--cd));color:var(--tx);font:800 13px Tajawal,sans-serif;box-shadow:0 5px 16px #00143b12;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.account-entry-trigger:active{transform:scale(.97)}
+.account-entry.is-open .account-entry-trigger{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 13%,transparent),0 7px 18px #00143b16}
+.account-entry-panel{position:absolute;top:calc(100% + 9px);right:0;width:min(235px,calc(100vw - 36px));padding:8px;border:1px solid var(--bd);border-radius:16px;background:color-mix(in srgb,var(--cd) 96%,transparent);box-shadow:0 16px 42px #0003;backdrop-filter:blur(18px);display:grid;gap:5px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-9px) scale(.97);transform-origin:top right;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .22s}
+.account-entry.is-open .account-entry-panel{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.account-entry-panel a,.account-entry-panel button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:42px;padding:0 13px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:800 13px Tajawal,sans-serif;text-decoration:none;text-align:right;cursor:pointer}
+.account-entry-panel a{background:color-mix(in srgb,var(--pr) 10%,var(--cd))}
+.account-entry-panel button{color:#d45a60;background:#d84b4b0c}
+@media(prefers-reduced-motion:reduce){.account-entry-trigger,.account-entry-panel{transition:none!important}}
