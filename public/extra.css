@@ -245,3 +245,41 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 #app>*{animation:fi .16s ease-out both}
 .pk,.btn,.lk,.gm,.opt,.nb a{transition-duration:.14s!important}
 @media(prefers-reduced-motion:reduce){#app>*{animation:none!important}.hero-account-trigger,.hero-account-panel{transition:none!important}}
+
+
+/* SH7NA: lift hero actions and keep the header clear on compact screens */
+.hz .ht{
+  top:calc(env(safe-area-inset-top,0px) + 7px);
+}
+.hero-head-actions{
+  align-self:flex-start;
+  transform:translateY(-3px);
+  gap:8px;
+}
+.hero-head-actions .bell{
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
+}
+.hero-account-trigger{
+  height:34px;
+  min-width:100px;
+  padding-inline:11px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.hero-account-panel{
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+
+/* Fast, lightweight interactions across the storefront */
+#app>*{animation-duration:.12s!important}
+.pk,.btn,.lk,.gm,.opt,.nb a,.pay-option,.pay-check,
+.hero-account-trigger,.hero-account-panel,.notifications-page .nc{
+  transition-duration:.12s!important;
+}
+#ts .toast{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(prefers-reduced-motion:reduce){
+  .hero-head-actions,.hero-head-actions *{transition:none!important}
+}
