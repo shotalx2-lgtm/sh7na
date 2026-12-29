@@ -448,3 +448,29 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 @media(prefers-reduced-motion:reduce){
   .sh7na-install-nudge,.hero-account-trigger,.legacy-auth>.al{animation:none!important;transition:none!important}
 }
+
+
+/* SH7NA warm amber-orange action theme and refined Arabic typography */
+:root{--pr:#F6A900;--yl:#FFB000;--lk:#B86B00;--gl:0 0 24px #F6A90055,0 0 8px #FF8A0033}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--pr:#FFB000;--yl:#FFC247;--lk:#FFD16A;--gl:0 0 28px #FFB00055,0 0 10px #FF8A0044}}
+:root[data-theme="dark"]{--pr:#FFB000;--yl:#FFC247;--lk:#FFD16A;--gl:0 0 28px #FFB00055,0 0 10px #FF8A0044}
+body{font-family:"Cairo","Tajawal",system-ui,sans-serif}
+button,input,select,textarea,.btn,.lk,.hero-account-trigger,.legacy-auth-label{font-family:"Cairo","Tajawal",sans-serif!important}
+.btn.g,.legacy-auth-submit,.legacy-auth-create,.sh7na-install-nudge{
+  border:1px solid #FFB000!important;
+  background:linear-gradient(125deg,#FFE77A 0%,#FFC62B 42%,#FF9A00 100%)!important;
+  color:#241600!important;font-weight:900!important;text-shadow:0 1px 0 #fff5!important;
+  box-shadow:0 8px 22px #FF9C0038,0 0 18px #FFBD0044,inset 0 1px 0 #ffffffb8!important;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease!important;
+}
+.btn.g:hover,.legacy-auth-submit:hover,.legacy-auth-create:hover,.sh7na-install-nudge:hover{filter:saturate(1.12) brightness(1.035);box-shadow:0 10px 28px #FF9C0055,0 0 24px #FFC40066,inset 0 1px 0 #ffffffd0!important}
+.btn.g:active,.legacy-auth-submit:active,.legacy-auth-create:active,.sh7na-install-nudge:active{transform:translateY(1px) scale(.985)}
+.btn.g:disabled,.legacy-auth-submit:disabled{opacity:.58;filter:grayscale(.12)}
+.legacy-auth-form input:focus,input:focus,select:focus,textarea:focus{border-color:#FFB000!important;box-shadow:0 0 0 4px #FFB00026!important}
+.legacy-auth h1{font-family:"Cairo","Tajawal",sans-serif;font-weight:900;letter-spacing:-.4px}
+.legacy-auth-sub{font-family:"Cairo","Tajawal",sans-serif;font-weight:600;line-height:1.9}
+.legacy-auth-label{font-weight:800}
+.legacy-auth-note{font-family:"Cairo","Tajawal",sans-serif;line-height:1.95}
+.sh7na-install-nudge{background:linear-gradient(125deg,#FFE77A 0%,#FFC62B 42%,#FF9A00 100%)!important;color:#241600!important;border-color:#FFB000!important;box-shadow:0 10px 30px #FF9A004d,0 0 0 4px #FFB00022!important}
+.sh7na-install-nudge>span:first-child{color:#241600!important}
+.lk{font-family:"Cairo","Tajawal",sans-serif!important}
