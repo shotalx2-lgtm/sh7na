@@ -81,6 +81,14 @@ test('استعادة الحساب لا تكشف وجود البريد أو ال�
   assert.equal(count, '3');
   assert.equal((await call('/api/auth/recover', { body: { phone: '+201012345678' } })).status, 200);
   assert.equal((await call('/api/auth/recover', { body: { phone: 'bad' } })).status, 400);
+  for (let i = 0; i < 6; i++) {
+    const invalidCode = await call('/api/auth/verify', { body: { phone: '+201012345678', token: '000000' } });
+    assert.equal(invalidCode.status, 400);
+    assert.equal(invalidCode.data.error, 'INVALID_RECOVERY_CODE');
+  }
+  const throttledCode = await call('/api/auth/verify', { body: { phone: '+201012345678', token: '123456' } });
+  assert.equal(throttledCode.status, 429);
+  assert.equal(throttledCode.data.error, 'AUTH_RATE_LIMITED');
 });
 
 test('1-3 الصفحة الرئيسية والباقات والأسعار كما في الأصل', async () => {
