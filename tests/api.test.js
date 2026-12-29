@@ -54,9 +54,9 @@ test('مفاتيح المتصفح لا تملك قراءة مباشرة لجدا
   `);
   assert.equal(policies, '0', 'browser-facing table policies are not needed by the server-mediated app');
   const adminSource = fs.readFileSync(path.join(__dirname, '../public/js/admin.js'), 'utf8');
-  assert.match(adminSource, /authBackend\\('login',\\{email:d\\.email,password:d\\.password\\}\\)/,
+  assert.ok(adminSource.includes("authBackend('login',{email:d.email,password:d.password})"),
     'admin panel login must use the rate-limited server endpoint');
-  assert.doesNotMatch(adminSource, /authCall\\('token\\?grant_type=password',d\\)/,
+  assert.ok(!adminSource.includes("authCall('token?grant_type=password',d)"),
     'admin panel must not bypass the protected login endpoint');
 });
 
