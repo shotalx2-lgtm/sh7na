@@ -28,7 +28,7 @@ declare
   v_ip_attempts integer;
   v_identity_attempts integer;
 begin
-  if v_action not in ('login','recovery')
+  if coalesce(v_action, '') not in ('login','recovery')
      or coalesce(v_ip_hash, '') !~ '^[0-9a-f]{64}$'
      or coalesce(v_identity_hash, '') !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('allowed', false);
