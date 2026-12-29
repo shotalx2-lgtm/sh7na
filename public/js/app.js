@@ -35,8 +35,9 @@ async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}retur
 const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
 
 function accountBar(){
+  if(['login','signup','forgot','reset','verify-email','finish-signup'].includes(route()[0]))return '';
   const signed=!!SESSION?.email;
-  return `<div class="account-bar"><a class="account-brand" href="/" data-link><img src="/assets/logo.png" alt="SH7NA"><span>شحنة</span></a><div class="account-actions">${signed?'<a class="account-profile" href="/profile" data-link>'+I('user',17)+' حسابي</a><button class="account-logout" data-a="logout">'+I('out',16)+' خروج</button>':link('/login','تسجيل الدخول','account-login')}</div></div>`;
+  return `<div class="account-entry"><button class="account-entry-trigger" type="button" data-account-toggle aria-expanded="false"> ${signed?'حسابي':'تسجيل الدخول'} </button><div class="account-entry-panel" aria-hidden="true">${signed?'<a href="/profile" data-link>حسابي</a><button type="button" data-a="logout">تسجيل الخروج</button>':'<a href="/login" data-link>تسجيل الدخول</a>'}</div></div>`;
 }
 
 async function render(){
@@ -259,7 +260,11 @@ const FORM={
   reset:async(d,f)=>{await authCall('user',{password:d.password},'PUT',await token());f.reset();toast('تم تغيير كلمة المرور','',true);if(route()[0]==='reset')go('/profile',true)},
   profile:async d=>{await api('profile',d);S.me=null;toast('تم الحفظ','',true);render()},
   ticket:async d=>{await api('tickets',d);toast('وصلت رسالتك','سيظهر الرد هنا وفي الإشعارات.',true);render()}};
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');
+document.addEventListener('click',e=>{
+  const trigger=e.target.closest('[data-account-toggle]');
+  if(trigger){const root=trigger.closest('.account-entry'),open=root.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(open));root.querySelector('.account-entry-panel').setAttribute('aria-hidden',String(!open));return}
+  if(!e.target.closest('.account-entry'))document.querySelectorAll('.account-entry.is-open').forEach(root=>{root.classList.remove('is-open');root.querySelector('[data-account-toggle]')?.setAttribute('aria-expanded','false');root.querySelector('.account-entry-panel')?.setAttribute('aria-hidden','true')});
+  const a=e.target.closest('a[data-link]');
   if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();const u=new URL(a.href);history.pushState({},'',u.pathname+u.search);depth++;render();return}
   const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])busy(b.tagName==='BUTTON'?b:null,async()=>ACT[b.dataset.a](b.dataset.x))});
 document.addEventListener('submit',e=>{const f=e.target,h=FORM[f.dataset.f];if(!h)return;e.preventDefault();
