@@ -21,7 +21,7 @@ const rows=a=>a.filter(Boolean).map(r=>`<div class="rw"><p>${r[0]}</p><b>${r[1]}
 function readSession(){
   try {
     const saved=sessionStorage.getItem('sh7na.session');
-    if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.access_token)return parsed;}
+    if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.access_token){if(!parsed.last_seen_at)parsed.last_seen_at=Date.now();return parsed;}}
   } catch(e) {}
   const legacy=store.get('sh7na.session',null);
   if(legacy&&legacy.access_token){
@@ -140,13 +140,22 @@ async function token(){
   if(!SESSION)return null;
   const now=Date.now();
   if(SESSION.last_seen_at&&now-SESSION.last_seen_at>12*60*60*1000){setSession(null);return null;}
-  SESSION.last_seen_at=now;persistSession();
   if(SESSION.expires_at-60>now/1000)return SESSION.access_token;
   refreshing=refreshing||authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token})
     .then(setSession).catch(e=>{if(e.code==='AUTH')setSession(null)}).finally(()=>refreshing=null);
   await refreshing;
   return SESSION&&SESSION.access_token;
 }
+let sessionActivityWrite=0;
+function markSessionActivity(){
+  if(!SESSION)return;
+  const now=Date.now();
+  if(now-sessionActivityWrite<60000)return;
+  sessionActivityWrite=now;
+  SESSION.last_seen_at=now;
+  persistSession();
+}
+['pointerdown','keydown','touchstart','click'].forEach(type=>addEventListener(type,markSessionActivity,{passive:true}));
 async function api(path,body){const t=await token();let r;
   try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'})}
   catch(e){throw new ApiError('OFFLINE','لا يوجد اتصال بالإنترنت. لم يتم تنفيذ العملية.')}
