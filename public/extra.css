@@ -231,3 +231,17 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .account-entry-panel a{background:color-mix(in srgb,var(--pr) 10%,var(--cd))}
 .account-entry-panel button{color:#d45a60;background:#d84b4b0c}
 @media(prefers-reduced-motion:reduce){.account-entry-trigger,.account-entry-panel{transition:none!important}}
+
+/* Account control inside existing animated hero */
+.account-entry{display:none!important}
+.hero-head-actions{display:flex;align-items:center;gap:9px;direction:ltr}
+.hero-account{position:relative;z-index:35;direction:rtl}
+.hero-account-trigger{min-width:104px;height:35px;padding:0 13px;border:1px solid #ffffff55;border-radius:11px;background:#ffffff16;color:#fff;font:800 12px Tajawal,sans-serif;white-space:nowrap;backdrop-filter:blur(8px);cursor:pointer;transition:background .14s,border-color .14s,transform .14s}
+.hero-account-trigger:active{transform:scale(.96);background:#ffffff2b}
+.hero-account-panel{position:absolute;top:calc(100% + 7px);left:0;right:auto;width:156px;padding:6px;border:1px solid #ffffff35;border-radius:13px;background:#081642ed;box-shadow:0 9px 24px #0004;backdrop-filter:blur(14px);display:grid;gap:4px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-5px);transition:opacity .14s,transform .14s,visibility .14s}
+.hero-account.is-open .hero-account-panel{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+.hero-account-panel a,.hero-account-panel button{display:flex;align-items:center;width:100%;min-height:37px;padding:0 10px;border:0;border-radius:8px;background:#ffffff10;color:#fff;font:800 12px Tajawal,sans-serif;text-decoration:none;text-align:right;cursor:pointer}
+.hero-account-panel button{color:#ffb9b9;background:#ff646415}
+#app>*{animation:fi .16s ease-out both}
+.pk,.btn,.lk,.gm,.opt,.nb a{transition-duration:.14s!important}
+@media(prefers-reduced-motion:reduce){#app>*{animation:none!important}.hero-account-trigger,.hero-account-panel{transition:none!important}}
