@@ -57,7 +57,9 @@ async function authCall(path,body,method='POST',token){const c=await config();if
     const unconfirmed=/not confirmed|email_not_confirmed|phone_not_confirmed/.test(detail);
     const weakPassword=/weak_password|password should|password is too short/.test(detail);
     const redirectRejected=/redirect|not allowed/.test(detail);
-    const smsUnavailable=/sms_provider|sms.*not configured|failed to send sms|sms.*disabled/.test(detail);
+    const smsUnavailable=/sms_provider|sms.*not configured|sms.*not enabled|failed to send sms|sms.*disabled|phone.*not enabled|phone.*disabled|phone_provider_disabled|phone_signup_disabled|signup_disabled/.test(detail);
+    const otpRejected=/otp_expired|otp_invalid|invalid_otp|otp.*expired|token.*(invalid|expired)|invalid.*token/.test(detail);
+    const phoneFlow=/^(user|verify|otp|resend)(\\?|$)/.test(path);
     const retryAfter=Number(r.headers.get('retry-after')||0);
     const message=emailExists
       ?'هذا البريد مرتبط بحساب موجود بالفعل. سجّل الدخول بالحساب القديم أو استخدم استعادة كلمة المرور.'
@@ -73,13 +75,19 @@ async function authCall(path,body,method='POST',token){const c=await config();if
                 ?'رقم الهاتف أو البريد أو كلمة المرور غير صحيحة.'
                 :unconfirmed
                   ?'الحساب موجود لكن رقم الهاتف لم يتم تأكيده بعد. أكمل خطوة رمز التحقق.'
-                  :weakPassword
-                    ?'كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.'
-                    :redirectRejected
-                      ?'رابط العودة غير معتمد في إعدادات الموقع. راجع إعدادات روابط Supabase.'
-                      :r.status===429
-                        ?(retryAfter>0?'محاولات كثيرة. جرّب بعد '+retryAfter+' ثانية.':'تم تجاوز حد المحاولات مؤقتًا. انتظر إعادة ضبط الحد.')
-                        :'تعذر إتمام العملية. حاول مرة أخرى.';
+                  :otpRejected
+                    ?'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا ثم حاول مرة أخرى.'
+                    :weakPassword
+                      ?'كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.'
+                      :redirectRejected
+                        ?'رابط العودة غير معتمد في إعدادات الموقع. راجع إعدادات روابط Supabase.'
+                        :r.status===429
+                          ?(retryAfter>0?'محاولات كثيرة. جرّب بعد '+retryAfter+' ثانية.':'تم تجاوز حد المحاولات مؤقتًا. انتظر إعادة ضبط الحد.')
+                          :phoneFlow&&r.status>=500
+                            ?'خدمة التحقق من الهاتف واجهت خطأ. تأكد من إعداد مزوّد SMS داخل Supabase ثم أعد المحاولة.'
+                            :phoneFlow&&(r.status===400||r.status===404||r.status===422)
+                              ?'تعذر ربط رقم الهاتف بالحساب. تأكد أن الرقم غير مستخدم وأن Phone Signups وPhone Confirmations ومزوّد SMS مفعّلة في Supabase.'
+                              :'تعذر إتمام العملية. راجع بيانات الحساب وحاول مرة أخرى.';
     console.warn('Supabase Auth request failed',{path,status:r.status,code:code||'unknown'});
     throw new ApiError(phoneExists?'PHONE_EXISTS':emailExists?'EMAIL_EXISTS':smsRateLimited?'SMS_RATE_LIMIT':smsUnavailable?'SMS_UNAVAILABLE':'AUTH',message);
   }
