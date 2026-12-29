@@ -1,5 +1,5 @@
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const BASE = process.env.BASE || 'http://localhost:4173';
 const q = s => execFileSync('psql', ['-h', '/tmp', '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-qtA', '-v', 'ON_ERROR_STOP=1'], { input: s, stdio: ['pipe', 'pipe', 'pipe'] }).toString().trim();
@@ -33,6 +33,31 @@ const get = async no => (await call('/api/order?order_no=' + no, { token: alice.
 test.before(async () => {
   [alice, bob, boss] = [await signup('alice@test.local'), await signup('bob@test.local'), await signup('boss@test.local')];
   q(`insert into admin_users(user_id,name) select id,'صاحب المتجر' from auth.users where email='boss@test.local';`);
+});
+
+
+test('مفاتيح المتصفح لا تملك قراءة مباشرة لجداول العملاء والمتجر', () => {
+  const exposed = q(`
+    select count(*) from (values
+      ('public','notifications'),('public','order_status_history'),('public','orders'),
+      ('public','payments'),('public','profiles'),('public','support_tickets'),
+      ('public','products'),('public','store_settings')
+    ) as t(schema_name, table_name)
+    where has_table_privilege('anon', format('%I.%I', schema_name, table_name), 'SELECT')
+       or has_table_privilege('authenticated', format('%I.%I', schema_name, table_name), 'SELECT');
+  `);
+  assert.equal(exposed, '0', 'browser roles must not read application tables directly');
+  const policies = q(`
+    select count(*) from pg_policies
+    where schemaname='public'
+      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings');
+  `);
+  assert.equal(policies, '0', 'browser-facing table policies are not needed by the server-mediated app');
+  const adminSource = fs.readFileSync(path.join(__dirname, '../public/js/admin.js'), 'utf8');
+  assert.ok(adminSource.includes("authBackend('login',{email:d.email,password:d.password})"),
+    'admin panel login must use the rate-limited server endpoint');
+  assert.ok(!adminSource.includes("authCall('token?grant_type=password',d)"),
+    'admin panel must not bypass the protected login endpoint');
 });
 
 test('تسجيل الهاتف دون OTP مع تحديد إنشاء الحسابات', async () => {
@@ -123,13 +148,18 @@ test('14 عزل بيانات العملاء وRLS', async () => {
   assert.equal((await call('/api/order?order_no=' + order.order_no, { token: bob.access_token })).status, 404);
   assert.deepEqual((await call('/api/orders', { token: bob.access_token })).data, []);
   assert.equal((await call('/api/orders/cancel', { token: bob.access_token, body: { order_no: order.order_no } })).status, 404);
-  const as = (uid, s) => q(`set role authenticated; set request.jwt.claim.sub='${uid}'; ${s}`);
-  assert.equal(as(bob.user.id, 'select count(*) from orders;'), '0');
-  assert.equal(as(alice.user.id, 'select count(*) from orders;'), '1');
-  for (const s of [`update orders set price=1;`, `update orders set payment_status='paid';`, `update orders set shipping_status='shipped';`,
+  const as = (uid, statement) => q(`set role authenticated; set request.jwt.claim.sub='${uid}'; ${statement}`);
+  assert.throws(() => as(bob.user.id, 'select count(*) from orders;'), /permission denied/);
+  assert.throws(() => as(alice.user.id, 'select count(*) from orders;'), /permission denied/);
+  const rls = q(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname in
+      ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings')
+      and c.relrowsecurity;`);
+  assert.equal(rls, '8', 'RLS stays enabled even after direct browser grants are removed');
+  for (const statement of [`update orders set price=1;`, `update orders set payment_status='paid';`, `update orders set shipping_status='shipped';`,
     `insert into admin_users values ('${bob.user.id}','x');`, `update products set price=1;`, `select admin_stats('{}');`,
     `select api_create_order('{}');`, `select api_gateway_event('{}');`])
-    assert.throws(() => as(alice.user.id, s), /permission denied/, s);
+    assert.throws(() => as(alice.user.id, statement), /permission denied/, statement);
 });
 
 test('20 لا يمكن تأكيد الشحن قبل الدفع', async () => {
