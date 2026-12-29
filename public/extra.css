@@ -156,8 +156,8 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 
 
 /* SH7NA UI polish: stable waiting icon, soft wallet tints, compact notifications */
-.fx{animation:sh7naStatusIn .32s cubic-bezier(.2,.8,.2,1) both;transform:none!important}
-.fx i{animation:sh7naStatusIconIn .38s .04s cubic-bezier(.2,.9,.3,1) both}
+.fx{position:relative;isolation:isolate;animation:sh7naStatusIn .32s cubic-bezier(.2,.8,.2,1) both;transform:none!important}
+.fx i{position:relative;z-index:1;animation:sh7naStatusIconIn .38s .04s cubic-bezier(.2,.9,.3,1) both}
 @keyframes sh7naStatusIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @keyframes sh7naStatusIconIn{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
 .fx.fx-wait{border-color:#FFB02088;background:radial-gradient(circle,#FFB02022 0%,#FFB0200a 58%,transparent 72%);box-shadow:0 0 0 5px #FFB0200d,inset 0 0 22px #FFB02012}
