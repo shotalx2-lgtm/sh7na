@@ -1,7 +1,7 @@
 -- Rate-limit authentication attempts and recovery requests without storing raw identifiers.
 create table if not exists public.auth_guard_attempts (
   id bigint generated always as identity primary key,
-  action text not null check (action in ('login','recovery')),
+  action text not null check (action in ('login','recovery','verify')),
   ip_hash text not null check (ip_hash ~ '^[0-9a-f]{64}$'),
   identity_hash text not null check (identity_hash ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now()
@@ -28,7 +28,7 @@ declare
   v_ip_attempts integer;
   v_identity_attempts integer;
 begin
-  if coalesce(v_action, '') not in ('login','recovery')
+  if coalesce(v_action, '') not in ('login','recovery','verify')
      or coalesce(v_ip_hash, '') !~ '^[0-9a-f]{64}$'
      or coalesce(v_identity_hash, '') !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('allowed', false);
@@ -38,6 +38,10 @@ begin
     v_window := interval '15 minutes';
     v_ip_limit := 12;
     v_identity_limit := 8;
+  elsif v_action = 'verify' then
+    v_window := interval '15 minutes';
+    v_ip_limit := 12;
+    v_identity_limit := 6;
   else
     v_window := interval '1 hour';
     v_ip_limit := 8;
