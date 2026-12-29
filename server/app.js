@@ -25,7 +25,8 @@ const ERRORS = {
   AUTH_CREATE_FAILED: [502, 'تعذر إنشاء الحساب الآن. حاول لاحقًا.'],
   AUTH_RATE_LIMITED: [429, 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'],
   INVALID_LOGIN: [401, 'رقم الهاتف أو البريد أو كلمة المرور غير صحيحة.'],
-  AUTH_RECOVERY_UNAVAILABLE: [503, 'خدمة استعادة الحساب غير متاحة الآن. حاول لاحقًا.']
+  AUTH_RECOVERY_UNAVAILABLE: [503, 'خدمة استعادة الحساب غير متاحة الآن. حاول لاحقًا.'],
+  INVALID_RECOVERY_CODE: [400, 'رمز الاستعادة غير صحيح أو انتهت صلاحيته. حاول مرة أخرى.']
   METHOD_UNAVAILABLE: [409, 'طريقة الدفع هذه غير متاحة حاليًا.'],
   NOT_ALLOWED: [409, 'هذا الإجراء غير متاح لحالة الطلب الحالية.'],
   NOT_PAID: [409, 'لا يمكن تأكيد الشحن قبل تأكيد الدفع.'],
@@ -350,6 +351,26 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           if ([400, 401, 404].includes(result.status)) fail('INVALID_LOGIN');
           if (result.status === 429) fail('AUTH_RATE_LIMITED');
           console.warn('Auth login provider failure', result.status, result.data?.code || result.data?.error_code || 'unknown');
+          fail('AUTH_RECOVERY_UNAVAILABLE');
+        }
+        return send(res, 200, result.data);
+      }
+
+      if (route === 'POST auth/verify') {
+        const b = await readJson(req, 8000);
+        const phone = normalizeAuthPhone(b.phone);
+        const code = String(b.token || '').trim();
+        if (!/^\\d{4,8}$/.test(code)) fail('BAD_INPUT');
+        if (!await authGuard(req, 'verify', 'phone:' + phone)) fail('AUTH_RATE_LIMITED');
+        const result = await sb.call('/auth/v1/verify', {
+          body: { type: 'sms', phone, token: code },
+          token: sb.anonKey(),
+          headers: { apikey: sb.anonKey(), 'Content-Type': 'application/json' },
+        });
+        if (!result.ok) {
+          if ([400, 401, 404].includes(result.status)) fail('INVALID_RECOVERY_CODE');
+          if (result.status === 429) fail('AUTH_RATE_LIMITED');
+          console.warn('Auth verification provider failure', result.status, result.data?.code || result.data?.error_code || 'unknown');
           fail('AUTH_RECOVERY_UNAVAILABLE');
         }
         return send(res, 200, result.data);
