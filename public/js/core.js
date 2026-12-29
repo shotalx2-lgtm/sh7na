@@ -21,7 +21,7 @@ const rows=a=>a.filter(Boolean).map(r=>`<div class="rw"><p>${r[0]}</p><b>${r[1]}
 function readSession(){
   try {
     const saved=sessionStorage.getItem('sh7na.session');
-    if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.access_token){if(!parsed.last_seen_at)parsed.last_seen_at=Date.now();return parsed;}}
+    if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.access_token){if(!parsed.last_seen_at){parsed.last_seen_at=Date.now();try{sessionStorage.setItem('sh7na.session',JSON.stringify(parsed));}catch(e){}}return parsed;}}
   } catch(e) {}
   const legacy=store.get('sh7na.session',null);
   if(legacy&&legacy.access_token){
