@@ -1,5 +1,5 @@
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const BASE = process.env.BASE || 'http://localhost:4173';
 const q = s => execFileSync('psql', ['-h', '/tmp', '-p', '54329', '-U', 'postgres', '-d', 'postgres', '-qtA', '-v', 'ON_ERROR_STOP=1'], { input: s, stdio: ['pipe', 'pipe', 'pipe'] }).toString().trim();
@@ -33,6 +33,31 @@ const get = async no => (await call('/api/order?order_no=' + no, { token: alice.
 test.before(async () => {
   [alice, bob, boss] = [await signup('alice@test.local'), await signup('bob@test.local'), await signup('boss@test.local')];
   q(`insert into admin_users(user_id,name) select id,'صاحب المتجر' from auth.users where email='boss@test.local';`);
+});
+
+
+test('مفاتيح المتصفح لا تملك قراءة مباشرة لجداول العملاء والمتجر', () => {
+  const exposed = q(`
+    select count(*) from (values
+      ('public','notifications'),('public','order_status_history'),('public','orders'),
+      ('public','payments'),('public','profiles'),('public','support_tickets'),
+      ('public','products'),('public','store_settings')
+    ) as t(schema_name, table_name)
+    where has_table_privilege('anon', format('%I.%I', schema_name, table_name), 'SELECT')
+       or has_table_privilege('authenticated', format('%I.%I', schema_name, table_name), 'SELECT');
+  `);
+  assert.equal(exposed, '0', 'browser roles must not read application tables directly');
+  const policies = q(`
+    select count(*) from pg_policies
+    where schemaname='public'
+      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings');
+  `);
+  assert.equal(policies, '0', 'browser-facing table policies are not needed by the server-mediated app');
+  const adminSource = fs.readFileSync(path.join(__dirname, '../public/js/admin.js'), 'utf8');
+  assert.match(adminSource, /authBackend\\('login',\\{email:d\\.email,password:d\\.password\\}\\)/,
+    'admin panel login must use the rate-limited server endpoint');
+  assert.doesNotMatch(adminSource, /authCall\\('token\\?grant_type=password',d\\)/,
+    'admin panel must not bypass the protected login endpoint');
 });
 
 test('تسجيل الهاتف دون OTP مع تحديد إنشاء الحسابات', async () => {
