@@ -59,7 +59,7 @@ async function authCall(path,body,method='POST',token){const c=await config();if
     const redirectRejected=/redirect|not allowed/.test(detail);
     const smsUnavailable=/sms_provider|sms.*not configured|sms.*not enabled|failed to send sms|sms.*disabled|phone.*not enabled|phone.*disabled|phone_provider_disabled|phone_signup_disabled|signup_disabled/.test(detail);
     const otpRejected=/otp_expired|otp_invalid|invalid_otp|otp.*expired|token.*(invalid|expired)|invalid.*token/.test(detail);
-    const phoneFlow=/^(user|verify|otp|resend)(\?|$)/.test(path);
+const phoneFlow=['user','verify','otp','resend'].includes(String(path).split('?')[0]);
     const retryAfter=Number(r.headers.get('retry-after')||0);
     const message=emailExists
       ?'هذا البريد مرتبط بحساب موجود بالفعل. سجّل الدخول بالحساب القديم أو استخدم استعادة كلمة المرور.'
