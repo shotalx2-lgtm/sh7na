@@ -1,5 +1,5 @@
 /* SH7NA service worker: cache static assets and receive Web Push while the site is closed. */
-const V='sh7na-web-5';
+const V='sh7na-web-6';
 const A=['/','/style.css','/extra.css','/js/core.js','/js/app.js','/manifest.webmanifest','/assets/logo.png','/assets/uc.webp','/assets/uc-stack.webp','/assets/vodafone.jpg','/icons/icon-192.png','/icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
