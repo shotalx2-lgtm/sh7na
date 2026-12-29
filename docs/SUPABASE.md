@@ -30,6 +30,6 @@
 
 
 ### مهم لموقع شحنة المنشور
-- اجعل **Site URL** هو عنوان الإنتاج فقط، وليس `localhost`. العنوان الافتراضي للمشروع حاليًا: `https://sh7na.vercel.app`.
-- أضف عناوين الإنتاج التالية إلى **Redirect URLs**: `https://sh7na.vercel.app/` و `https://sh7na.vercel.app/finish-signup` و `https://sh7na.vercel.app/reset`. أضف المسارات نفسها للنطاق المخصص عند استخدامه.
+- اجعل **Site URL** هو عنوان الإنتاج فقط، وليس `localhost`. العنوان الافتراضي للمشروع حاليًا: `https://sh7na-goo26.vercel.app`.
+- أضف عناوين الإنتاج التالية إلى **Redirect URLs**: `https://sh7na-goo26.vercel.app/` و `https://sh7na-goo26.vercel.app/finish-signup` و `https://sh7na-goo26.vercel.app/reset`. أضف المسارات نفسها للنطاق المخصص عند استخدامه.
 - في قالب رسالة تأكيد البريد/استعادة كلمة المرور، لا تضع `localhost` يدويًا. استخدم رابط التأكيد الذي يولّده Supabase (`{{ .ConfirmationURL }}`)؛ وعند استعمال رابط إعادة توجيه مخصص تأكد أن القالب يعتمد وجهة إعادة التوجيه المسموح بها.
