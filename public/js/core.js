@@ -57,7 +57,7 @@ async function authCall(path,body,method='POST',token){const c=await config();if
     const unconfirmed=/not confirmed|email_not_confirmed|phone_not_confirmed/.test(detail);
     const weakPassword=/weak_password|password should|password is too short/.test(detail);
     const redirectRejected=/redirect|not allowed/.test(detail);
-    const smsUnavailable=/sms_provider|sms.*not configured|sms.*not enabled|failed to send sms|sms.*disabled|phone.*not enabled|phone.*disabled|phone_provider_disabled|phone_signup_disabled|signup_disabled/.test(detail);
+    const smsUnavailable=/sms_provider|sms.*not configured|sms.*not enabled|failed to send sms|sms.*disabled|phone.*not enabled|phone.*disabled|phone_provider_disabled|phone_signup_disabled|signup_disabled|missing twilio account sid|missing.*twilio.*(auth token|message service)|twilio.*not configured/.test(detail);
     const otpRejected=/otp_expired|otp_invalid|invalid_otp|otp.*expired|token.*(invalid|expired)|invalid.*token/.test(detail);
 const phoneFlow=['user','verify','otp','resend'].includes(String(path).split('?')[0]);
     const retryAfter=Number(r.headers.get('retry-after')||0);
