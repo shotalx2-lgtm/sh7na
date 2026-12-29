@@ -274,13 +274,13 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
         const b = await readJson(req, 8000);
         const name = String(b.name || '').trim();
         const rawPhone = String(b.phone || '').trim().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
-        let digits = rawPhone.replace(/\\D/g, '');
+        let digits = rawPhone.replace(/\D/g, '');
         if (digits.startsWith('0020')) digits = digits.slice(2);
         const phone = digits.startsWith('20') ? '+' + digits
           : digits.startsWith('0') && digits.length === 11 ? '+20' + digits.slice(1)
           : digits.length === 10 && digits.startsWith('1') ? '+20' + digits : '';
         const password = String(b.password || '');
-        if (name.length < 2 || name.length > 60 || !/^\\+201[0125]\\d{8}$/.test(phone)) fail('BAD_INPUT');
+        if (name.length < 2 || name.length > 60 || !/^\+201[0125]\d{8}$/.test(phone)) fail('BAD_INPUT');
         if (password.length < 10 || password.length > 128) fail('WEAK_PASSWORD');
         const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
         if (!secret) fail('NOT_CONFIGURED');
