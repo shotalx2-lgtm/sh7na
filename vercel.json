@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api?p=:path*" },
-    { "source": "/(package|order|review|pay|result|track|orders|profile|settings|notifications|login|signup|forgot|reset)", "destination": "/app" },
+    { "source": "/(package|order|review|pay|result|track|orders|profile|settings|notifications|login|signup|forgot|reset|verify-email|finish-signup)", "destination": "/app" },
     { "source": "/(package|order|pay|result)/:id", "destination": "/app" }
   ],
   "headers": [
