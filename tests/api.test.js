@@ -148,13 +148,18 @@ test('14 عزل بيانات العملاء وRLS', async () => {
   assert.equal((await call('/api/order?order_no=' + order.order_no, { token: bob.access_token })).status, 404);
   assert.deepEqual((await call('/api/orders', { token: bob.access_token })).data, []);
   assert.equal((await call('/api/orders/cancel', { token: bob.access_token, body: { order_no: order.order_no } })).status, 404);
-  const as = (uid, s) => q(`set role authenticated; set request.jwt.claim.sub='${uid}'; ${s}`);
-  assert.equal(as(bob.user.id, 'select count(*) from orders;'), '0');
-  assert.equal(as(alice.user.id, 'select count(*) from orders;'), '1');
-  for (const s of [`update orders set price=1;`, `update orders set payment_status='paid';`, `update orders set shipping_status='shipped';`,
+  const as = (uid, statement) => q(`set role authenticated; set request.jwt.claim.sub='${uid}'; ${statement}`);
+  assert.throws(() => as(bob.user.id, 'select count(*) from orders;'), /permission denied/);
+  assert.throws(() => as(alice.user.id, 'select count(*) from orders;'), /permission denied/);
+  const rls = q(`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname in
+      ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings')
+      and c.relrowsecurity;`);
+  assert.equal(rls, '8', 'RLS stays enabled even after direct browser grants are removed');
+  for (const statement of [`update orders set price=1;`, `update orders set payment_status='paid';`, `update orders set shipping_status='shipped';`,
     `insert into admin_users values ('${bob.user.id}','x');`, `update products set price=1;`, `select admin_stats('{}');`,
     `select api_create_order('{}');`, `select api_gateway_event('{}');`])
-    assert.throws(() => as(alice.user.id, s), /permission denied/, s);
+    assert.throws(() => as(alice.user.id, statement), /permission denied/, statement);
 });
 
 test('20 لا يمكن تأكيد الشحن قبل الدفع', async () => {
