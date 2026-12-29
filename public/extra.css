@@ -207,3 +207,15 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 @keyframes shAuthLogo{from{opacity:0;transform:scale(.75) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes shAuthGlow{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){.sh-auth,.sh-auth .al,.sh-auth-glow{animation:none!important}}
+
+/* شريط حساب ثابت أعلى صفحات المتجر */
+.account-bar{direction:rtl;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:920px;margin:0 auto 14px;padding:10px 13px;border:1px solid var(--bd);border-radius:18px;background:color-mix(in srgb,var(--cd) 92%,transparent);box-shadow:0 7px 22px #00143b0c;backdrop-filter:blur(14px)}
+.account-brand{display:flex;align-items:center;gap:8px;color:var(--tx);text-decoration:none;font-weight:900}
+.account-brand img{width:34px;height:34px;object-fit:contain;border-radius:10px}
+.account-actions{display:flex;align-items:center;gap:8px}
+.account-login,.account-profile,.account-logout{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 13px;border-radius:12px;font:800 13px Tajawal,sans-serif;text-decoration:none;white-space:nowrap}
+.account-login{color:#fff;background:linear-gradient(110deg,var(--pr),color-mix(in srgb,var(--pr) 75%,#fff 25%));box-shadow:0 5px 14px color-mix(in srgb,var(--pr) 22%,transparent)}
+.account-profile{color:var(--tx);border:1px solid var(--bd);background:var(--s2)}
+.account-logout{color:#c43b42;border:1px solid #d84b4b44;background:#d84b4b0c;cursor:pointer}
+.account-login:active,.account-profile:active,.account-logout:active{transform:scale(.97)}
+@media(max-width:420px){.account-bar{margin-bottom:10px;padding:8px 10px}.account-brand{font-size:13px}.account-brand img{width:30px;height:30px}.account-login,.account-profile,.account-logout{min-height:36px;padding:0 10px;font-size:12px}}
