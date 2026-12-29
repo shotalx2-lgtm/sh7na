@@ -23,6 +23,9 @@ const ERRORS = {
   PHONE_EXISTS: [409, 'هذا الرقم مرتبط بحساب بالفعل. جرّب تسجيل الدخول أو استعادة كلمة المرور.'],
   WEAK_PASSWORD: [400, 'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'],
   AUTH_CREATE_FAILED: [502, 'تعذر إنشاء الحساب الآن. حاول لاحقًا.'],
+  AUTH_RATE_LIMITED: [429, 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'],
+  INVALID_LOGIN: [401, 'رقم الهاتف أو البريد أو كلمة المرور غير صحيحة.'],
+  AUTH_RECOVERY_UNAVAILABLE: [503, 'خدمة استعادة الحساب غير متاحة الآن. حاول لاحقًا.']
   METHOD_UNAVAILABLE: [409, 'طريقة الدفع هذه غير متاحة حاليًا.'],
   NOT_ALLOWED: [409, 'هذا الإجراء غير متاح لحالة الطلب الحالية.'],
   NOT_PAID: [409, 'لا يمكن تأكيد الشحن قبل تأكيد الدفع.'],
@@ -76,6 +79,31 @@ async function auth(req) {
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, String(o[k]).slice(0, 2000)]));
 const siteUrl = () => (process.env.SITE_URL || '').replace(/\/+$/, '');
+function normalizeAuthPhone(value) {
+  const raw = String(value || '').trim().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
+  let digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('0020')) digits = digits.slice(2);
+  const phone = digits.startsWith('20') ? '+' + digits
+    : digits.startsWith('0') && digits.length === 11 ? '+20' + digits.slice(1)
+    : digits.length === 10 && digits.startsWith('1') ? '+20' + digits : '';
+  if (!/^\+201[0125]\d{8}$/.test(phone)) fail('BAD_PHONE');
+  return phone;
+}
+function authIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return String(req.headers['x-real-ip'] || forwarded || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+}
+async function authGuard(req, action, identity) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!secret) fail('NOT_CONFIGURED');
+  const hash = value => crypto.createHmac('sha256', secret).update(value).digest('hex');
+  const result = await sb.rpc('api_auth_guard', {
+    action,
+    ip_hash: hash('ip:' + authIp(req)),
+    identity_hash: hash(action + ':' + identity),
+  });
+  return Boolean(result && result.allowed === true);
+}
 let vapidReady = false;
 async function ensureWebPushConfigured(pushClient = webPush) {
   if (vapidReady) return true;
@@ -302,6 +330,67 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           fail('AUTH_CREATE_FAILED');
         }
         return send(res, 201, { ok: true });
+      }
+
+      if (route === 'POST auth/login') {
+        const b = await readJson(req, 8000);
+        const identifier = String(b.identifier || b.email || b.phone || '').trim();
+        const password = String(b.password || '');
+        if (!identifier || !password || password.length > 128) fail('BAD_INPUT');
+        const credentials = identifier.includes('@')
+          ? { identity: 'email:' + identifier.toLowerCase(), payload: { email: identifier.toLowerCase(), password } }
+          : (() => { const phone = normalizeAuthPhone(identifier); return { identity: 'phone:' + phone, payload: { phone, password } }; })();
+        if (!await authGuard(req, 'login', credentials.identity)) fail('AUTH_RATE_LIMITED');
+        const result = await sb.call('/auth/v1/token?grant_type=password', {
+          body: credentials.payload,
+          token: sb.anonKey(),
+          headers: { apikey: sb.anonKey(), 'Content-Type': 'application/json' },
+        });
+        if (!result.ok) {
+          if ([400, 401, 404].includes(result.status)) fail('INVALID_LOGIN');
+          if (result.status === 429) fail('AUTH_RATE_LIMITED');
+          console.warn('Auth login provider failure', result.status, result.data?.code || result.data?.error_code || 'unknown');
+          fail('AUTH_RECOVERY_UNAVAILABLE');
+        }
+        return send(res, 200, result.data);
+      }
+
+      if (route === 'POST auth/recover') {
+        const b = await readJson(req, 8000);
+        const email = String(b.email || '').trim().toLowerCase();
+        const rawPhone = String(b.phone || '').trim();
+        let channel, identity, providerPath, payload;
+        if (email) {
+          if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) fail('BAD_INPUT');
+          channel = 'email'; identity = 'email:' + email;
+          const redirect = new URL('/reset', siteUrl() || 'https://sh7na.vercel.app').toString();
+          providerPath = '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect);
+          payload = { email };
+        } else if (rawPhone) {
+          const phone = normalizeAuthPhone(rawPhone);
+          channel = 'phone'; identity = 'phone:' + phone;
+          providerPath = '/auth/v1/otp';
+          payload = { phone, create_user: false };
+        } else fail('BAD_INPUT');
+
+        const allowed = await authGuard(req, 'recovery', identity);
+        if (!allowed) return send(res, 200, { ok: true });
+        let result;
+        try {
+          result = await sb.call(providerPath, {
+            body: payload,
+            token: sb.anonKey(),
+            headers: { apikey: sb.anonKey(), 'Content-Type': 'application/json' },
+          });
+        } catch (error) {
+          console.warn('Auth recovery provider unavailable', channel);
+          fail('AUTH_RECOVERY_UNAVAILABLE');
+        }
+        if (result.status >= 500) {
+          console.warn('Auth recovery provider failure', channel, result.status);
+          fail('AUTH_RECOVERY_UNAVAILABLE');
+        }
+        return send(res, 200, { ok: true });
       }
 
       if (route === 'GET push/config') {
