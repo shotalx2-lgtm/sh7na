@@ -42,7 +42,7 @@ begin
     and created_at > now() - interval '1 hour';
 
   if ip_attempts >= 5 or phone_attempts >= 3 then
-    return false;
+    return jsonb_build_object('allowed', false);
   end if;
 
   insert into public.auth_signup_attempts(ip_hash, phone_hash)
@@ -51,7 +51,7 @@ begin
   delete from public.auth_signup_attempts
   where created_at < now() - interval '24 hours';
 
-  return true;
+  return jsonb_build_object('allowed', true);
 end;
 $$;
 
