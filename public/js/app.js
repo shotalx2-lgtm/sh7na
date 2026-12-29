@@ -1,6 +1,6 @@
 'use strict';
 /* متجر SH7NA – واجهة العميل */
-const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{})),push:null};
+const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,pendingPassword:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{})),push:null};
 const savePrefs=()=>store.set('sh7na.prefs',S.prefs);
 function theme(t){S.prefs.th=t;const r=document.documentElement;t==='system'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',t);savePrefs()}
 const app=()=>$('#app');
@@ -18,7 +18,7 @@ function ucA(p,k=1){if(p.image_url)return`<div class="ua" style="height:${80*k}p
 const HERO=`<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020A3A"/><stop offset=".55" stop-color="#0636E8"/><stop offset="1" stop-color="#4D86FF"/></linearGradient><radialGradient id="sn"><stop offset="0" stop-color="#CFE0FF"/><stop offset="1" stop-color="#4D86FF" stop-opacity="0"/></radialGradient></defs><rect width="400" height="250" fill="url(#sk)"/><circle cx="290" cy="185" r="75" fill="url(#sn)"/>${[[40,30],[90,60],[150,22],[210,48],[260,20],[330,52],[372,28],[60,100],[20,70]].map((p,i)=>`<circle class="tw" style="animation-delay:${i*.35}s" cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#fff"/>`).join('')}<g class="cl" style="animation-duration:26s"><ellipse cx="70" cy="105" rx="42" ry="9" fill="#fff" opacity=".14"/><ellipse cx="100" cy="98" rx="28" ry="8" fill="#fff" opacity=".14"/></g><g class="cl" style="animation-duration:38s;animation-delay:-14s"><ellipse cx="280" cy="70" rx="46" ry="9" fill="#fff" opacity=".1"/></g><polygon points="0,205 60,155 110,195 170,140 240,200 300,165 360,205 400,175 400,250 0,250" fill="#0A1A8C" opacity=".85"/><polygon points="0,228 70,190 130,224 200,185 280,228 340,200 400,228 400,250 0,250" fill="#030B3D"/><g transform="translate(100 52)"><g class="dr"><path d="M-40 28C-40-14 40-14 40 28Z" fill="#fff"/><path d="M-14 28C-12-9 12-9 14 28Z" fill="#FFD817"/><path d="M-40 28C-40-4-26-10-20-9-30 2-32 14-30 28Z" fill="#0038FF"/><path d="M40 28C40-4 26-10 20-9 30 2 32 14 30 28Z" fill="#0038FF"/><path d="M-40 28 -8 78M-14 28-4 78M14 28 4 78M40 28 8 78" stroke="#ffffffcc" stroke-width="1"/><rect x="-12" y="78" width="24" height="20" rx="3" fill="#FFD817" stroke="#0A1235" stroke-width="1.5"/><path d="M-12 88h24M0 78v20" stroke="#0A1235" stroke-width="1.5"/></g></g><g transform="translate(318 100)"><circle r="30" fill="none" stroke="#8DB2FF" stroke-width="2" stroke-dasharray="10 8" class="rot"/><circle r="16" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/><path d="M0-42v15M0 27v15M-42 0h15M27 0h15" stroke="#8DB2FF" stroke-width="2.6" stroke-linecap="round"/><circle r="3.2" fill="#8DB2FF" class="pl"/></g>${[[205,150,0],[350,196,.8],[45,182,1.5]].map(c=>`<g transform="translate(${c[0]} ${c[1]})"><g class="cn" style="animation-delay:${c[2]}s"><circle r="12" fill="#FFD817" stroke="#B8920A" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0A1235" font-family="Tajawal,sans-serif">UC</text></g></g>`).join('')}</svg>`;
 
 /* ---------- التنقل ---------- */
-const TITLES={'':'شحن شدات ببجي موبايل UC',packages:'باقات PUBG UC',package:'تفاصيل الباقة',order:'إدخال Player ID',review:'مراجعة الطلب',pay:'الدفع',result:'نتيجة الدفع',track:'متابعة الطلب',orders:'طلباتي',login:'تسجيل الدخول',signup:'إنشاء حساب',forgot:'استعادة كلمة المرور',reset:'كلمة مرور جديدة','verify-email':'تأكيد البريد الإلكتروني','finish-signup':'إكمال إنشاء الحساب',profile:'حسابي',settings:'الإعدادات',notifications:'الإشعارات',support:'الدعم والتواصل',help:'مركز المساعدة',privacy:'سياسة الخصوصية',terms:'الشروط والأحكام'};
+const TITLES={'':'شحن شدات ببجي موبايل UC',packages:'باقات PUBG UC',package:'تفاصيل الباقة',order:'إدخال Player ID',review:'مراجعة الطلب',pay:'الدفع',result:'نتيجة الدفع',track:'متابعة الطلب',orders:'طلباتي',login:'تسجيل الدخول',signup:'إنشاء حساب',forgot:'استعادة كلمة المرور',reset:'كلمة مرور جديدة','verify-phone':'تأكيد رقم الهاتف','verify-email':'تأكيد البريد الإلكتروني','finish-signup':'إكمال إنشاء الحساب',profile:'حسابي',settings:'الإعدادات',notifications:'الإشعارات',support:'الدعم والتواصل',help:'مركز المساعدة',privacy:'سياسة الخصوصية',terms:'الشروط والأحكام'};
 const PRIVATE=['order','review','pay','result','track','orders','profile','settings','notifications'];
 let NAV=0,POLL=0,depth=0;
 const route=()=>location.pathname.split('/').filter(Boolean);
@@ -35,7 +35,8 @@ async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}retur
 const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
 
 function accountBar(){return ''}
-function accountControl(){if(['login','signup','forgot','reset','verify-email','finish-signup'].includes(route()[0]))return '';const signed=!!SESSION?.email;return `<div class="hero-account"><a class="hero-account-trigger" href="${signed?'/profile':'/login'}" data-link>${signed?'حسابي':'تسجيل الدخول'}</a></div>`}
+const hasAccount=()=>!!(SESSION?.email||SESSION?.phone);
+function accountControl(){if(['login','signup','forgot','reset','verify-phone','verify-email','finish-signup'].includes(route()[0]))return '';const signed=hasAccount();return `<div class="hero-account"><a class="hero-account-trigger" href="${signed?'/profile':'/login'}" data-link>${signed?'حسابي':'تسجيل الدخول'}</a></div>`}
 
 async function render(){
   const n=++NAV;clearTimeout(POLL);const [page='',arg]=route();
@@ -127,13 +128,14 @@ notifications:async()=>{const all=await api('notifications');const L=all.filter(
   return `<section class="notifications-page">${head('الإشعارات')}<div class="notifications-intro"><b>التنبيهات المهمة فقط</b><span>الدفع والشحن والمشكلات التي تحتاج انتباهك</span></div>`+(L.length?L.map(x=>{const k=K[x.type]||['info','bell'];return`<${x.order_no?`a href="/result/${x.order_no}" data-link`:'div'} class="nc k-${k[0]} ${x.read?'rd':''}"><div class="ni">${I(k[1],22,'var(--c)')}</div><div class="nb2"><h4>${esc(x.title)}</h4><p class="b">${esc(x.body)}</p><div class="nf"><span>${D(x.created_at)}</span></div></div></${x.order_no?'a':'div'}>`}).join(''):`<div class="ne"><div class="ci">${I('bell',44,'var(--mu)')}</div><h3>لا توجد إشعارات مهمة الآن</h3><p>سنخبرك عند تأكيد الدفع أو اكتمال الشحن أو وجود مشكلة.</p></div>`)+`</section>`},
 
 /* ---------- الحساب ---------- */
-login:async()=>SESSION?.email?(go('/profile',true),null):legacyAuth('أهلاً بعودتك','سجّل الدخول لتشحن ألعابك بسرعة',`<form class="legacy-auth-form" data-f="login"><label class="legacy-auth-label" for="em">البريد الإلكتروني</label><input id="em" name="email" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" autocomplete="email" required><label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور" autocomplete="current-password" required><div class="legacy-auth-forgot">${link('/forgot','نسيت كلمة المرور؟','lk')}</div><button class="btn g legacy-auth-submit">تسجيل الدخول</button></form><div class="legacy-auth-separator"><span>أو</span></div>${link('/signup','إنشاء حساب جديد','btn o legacy-auth-create')}${link('/','العودة للمتجر','lk legacy-auth-back')}`),
-signup:async()=>SESSION?.email?(go('/profile',true),null):legacyAuth('أنشئ حسابك','دقيقة واحدة وتبدأ الشحن',`<form class="legacy-auth-form" data-f="signup"><label class="legacy-auth-label" for="nm">الاسم الكامل</label><input id="nm" name="name" maxlength="60" placeholder="اكتب اسمك الكامل" autocomplete="name" required><label class="legacy-auth-label" for="signup-em">البريد الإلكتروني</label><input id="signup-em" name="email" type="email" placeholder="example@email.com" autocomplete="email" required><div class="legacy-auth-note">بعد تأكيد بريدك الإلكتروني ستختار كلمة المرور وتكتمل عضوية حسابك. لن نطلب كلمة مرور قبل التأكد من البريد.</div><button class="btn g legacy-auth-submit">إنشاء الحساب</button></form><div class="legacy-auth-account"><span>لديك حساب بالفعل؟</span>${link('/login','تسجيل الدخول','lk')}</div>${link('/','العودة للمتجر','lk legacy-auth-back')}`),
-'verify-email':async()=>legacyAuth('تحقق من بريدك الإلكتروني','باقي خطوة واحدة لتفعيل حسابك',`<div class="legacy-auth-note legacy-auth-note-center">أرسلنا رابط تأكيد إلى بريدك الإلكتروني. افتحه من نفس الجهاز للعودة إلى شحنة، ثم اختر كلمة المرور لإكمال إنشاء الحساب.</div><div class="legacy-auth-note legacy-auth-note-muted">تأكد من مجلد الرسائل غير المرغوب فيها إذا لم تجد الرسالة في صندوق الوارد.</div>${link('/login','العودة لتسجيل الدخول','btn o legacy-auth-create')}`),
-'finish-signup':async()=>SESSION?legacyAuth('اختر كلمة المرور','تم تأكيد بريدك الإلكتروني. أنشئ كلمة مرور لحسابك',`<form class="legacy-auth-form" data-f="finish-signup"><label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><label class="legacy-auth-label" for="pw2">تأكيد كلمة المرور</label><input id="pw2" name="confirm_password" type="password" minlength="8" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" required><button class="btn g legacy-auth-submit">حفظ كلمة المرور وإكمال الحساب</button></form>`):(go('/login',true),null),
-forgot:async()=>legacyAuth('استعادة كلمة المرور','اكتب بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين',`<form class="legacy-auth-form" data-f="forgot"><label class="legacy-auth-label" for="forgot-em">البريد الإلكتروني</label><input id="forgot-em" name="email" type="email" placeholder="example@email.com" autocomplete="email" required><button class="btn g legacy-auth-submit">أرسل رابط الاستعادة</button></form><div class="legacy-auth-account"><span>تذكرت كلمة المرور؟</span>${link('/login','تسجيل الدخول','lk')}</div>${link('/','العودة للمتجر','lk legacy-auth-back')}`),
-reset:async()=>SESSION?legacyAuth('كلمة مرور جديدة','اختر كلمة مرور جديدة لا تقل عن 8 أحرف',`<form class="legacy-auth-form" data-f="reset"><label class="legacy-auth-label" for="pw">كلمة المرور الجديدة</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><button class="btn g legacy-auth-submit">حفظ كلمة المرور</button></form>`):(go('/forgot',true),null),
-profile:async()=>{S.me=await api('me');return head('حسابي')+`<div class="cd row"><div class="logo" style="width:54px;height:54px;background:var(--s2)">${I('user',26)}</div><div><h3>${esc(S.me.name)}</h3><p>${SESSION?.email?`حساب مسجل · ${esc(SESSION.email)}`:'حساب زائر · يمكنك إنشاء حساب لحفظ طلباتك'}</p></div></div><div class="cd" style="padding:4px 16px">${mr('list','طلباتي','/orders')}${mr('gear','الإعدادات','/settings')}${mr('help','الدعم والتواصل','/support')}${mr('info','مركز المساعدة','/help')}${mr('shield','سياسة الخصوصية','/privacy')}${mr('doc','الشروط والأحكام','/terms')}${S.me.is_admin?`<a class="mr" href="/admin">${I('lock',22,'var(--ic)')}<span style="flex:1">لوحة الإدارة</span>${I('fwd',18)}</a>`:''}</div><h3 class="sh">المظهر</h3><div class="row" style="margin-top:10px">${[['light','sun','عادي'],['dark','moon','داكن'],['system','phone','الجهاز']].map(t=>`<button class="opt themeb ${S.prefs.th===t[0]?'on':''}" data-a="theme" data-x="${t[0]}">${I(t[1],18)} ${t[2]}</button>`).join('')}</div><button class="btn o danger" data-a="logout">${I('out',18)} تسجيل الخروج</button>`},
+login:async()=>hasAccount()?(go('/profile',true),null):legacyAuth('أهلاً بعودتك','سجّل الدخول برقم هاتفك وكلمة المرور',`<form class="legacy-auth-form" data-f="login"><label class="legacy-auth-label" for="identity">رقم الهاتف</label><input id="identity" name="identifier" type="text" inputmode="tel" placeholder="01xxxxxxxxx" aria-label="رقم الهاتف" autocomplete="username" required><label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" required><div class="legacy-auth-note">تقدر تدخل بالبريد الإلكتروني القديم للحسابات المسجلة سابقًا.</div><div class="legacy-auth-forgot">${link('/forgot','نسيت كلمة المرور؟','lk')}</div><button class="btn g legacy-auth-submit">تسجيل الدخول</button></form><div class="legacy-auth-separator"><span>أو</span></div>${link('/signup','إنشاء حساب جديد','btn o legacy-auth-create')}${link('/','العودة للمتجر','lk legacy-auth-back')}`),
+signup:async()=>hasAccount()?(go('/profile',true),null):legacyAuth('أنشئ حسابك','رقم هاتفك هو وسيلة الدخول الأساسية',`<form class="legacy-auth-form" data-f="signup"><label class="legacy-auth-label" for="nm">الاسم الشخصي</label><input id="nm" name="name" maxlength="60" placeholder="اكتب اسمك الشخصي" autocomplete="name" required><label class="legacy-auth-label" for="phone">رقم الهاتف المصري</label><input id="phone" name="phone" type="tel" inputmode="tel" maxlength="16" placeholder="01xxxxxxxxx" autocomplete="tel" required><label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><label class="legacy-auth-label" for="pw2">تأكيد كلمة المرور</label><input id="pw2" name="confirm_password" type="password" minlength="8" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" required><div class="legacy-auth-note">سنرسل رمز تأكيد برسالة SMS إلى رقمك. بعد تأكيده يصبح حسابك مرتبطًا برقم الهاتف وكلمة المرور.</div><button class="btn g legacy-auth-submit">إنشاء الحساب</button></form><div class="legacy-auth-account"><span>لديك حساب بالفعل؟</span>${link('/login','تسجيل الدخول','lk')}</div>${link('/','العودة للمتجر','lk legacy-auth-back')}`),
+'verify-phone':async()=>{const phone=sessionStorage.getItem('sh7na.pendingPhone')||'';if(!phone){go('/signup',true);return null}const passFields=S.pendingPassword?'':'<label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><label class="legacy-auth-label" for="pw2">تأكيد كلمة المرور</label><input id="pw2" name="confirm_password" type="password" minlength="8" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" required>';return legacyAuth('تأكيد رقم الهاتف','أدخل رمز التحقق المرسل إلى '+phone,`<form class="legacy-auth-form" data-f="verify-phone"><label class="legacy-auth-label" for="otp">رمز التأكيد</label><input id="otp" name="token" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required>${passFields}<button class="btn g legacy-auth-submit">تأكيد الرقم وإنشاء الحساب</button></form><button class="btn o legacy-auth-create" type="button" data-a="phone-resend">إعادة إرسال الرمز</button><div class="legacy-auth-note legacy-auth-note-muted">لو أعدت تحميل الصفحة، اكتب كلمة المرور هنا مرة أخرى لإكمال التسجيل.</div>${link('/signup','تغيير رقم الهاتف','lk legacy-auth-back')}`)},
+'verify-email':async()=>legacyAuth('تأكيد البريد الإلكتروني','خطوة قديمة للحسابات السابقة',`<div class="legacy-auth-note legacy-auth-note-center">لو عندك حساب قديم بالبريد، افتح رسالة التأكيد من صندوق الوارد. التسجيل الجديد أصبح برقم الهاتف.</div>${link('/login','العودة لتسجيل الدخول','btn o legacy-auth-create')}`),
+'finish-signup':async()=>SESSION?.email?legacyAuth('اختر كلمة المرور','أكمل حسابك القديم',`<form class="legacy-auth-form" data-f="finish-signup"><label class="legacy-auth-label" for="pw">كلمة المرور</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><label class="legacy-auth-label" for="pw2">تأكيد كلمة المرور</label><input id="pw2" name="confirm_password" type="password" minlength="8" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" required><button class="btn g legacy-auth-submit">حفظ كلمة المرور</button></form>`):(go('/login',true),null),
+forgot:async()=>legacyAuth('استعادة كلمة المرور','اكتب رقم هاتفك لإرسال رمز تغيير كلمة المرور',`<form class="legacy-auth-form" data-f="forgot"><label class="legacy-auth-label" for="recovery-identity">رقم الهاتف</label><input id="recovery-identity" name="identifier" type="text" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="username" required><div class="legacy-auth-note">يمكنك كتابة البريد الإلكتروني للحسابات القديمة، لكن استعادة البريد تعتمد على خدمة البريد.</div><button class="btn g legacy-auth-submit">إرسال رمز التحقق</button></form><div class="legacy-auth-account"><span>تذكرت كلمة المرور؟</span>${link('/login','تسجيل الدخول','lk')}</div>${link('/','العودة للمتجر','lk legacy-auth-back')}`),
+reset:async()=>{const phone=sessionStorage.getItem('sh7na.recoveryPhone')||'';if(phone)return legacyAuth('تغيير كلمة المرور','أدخل رمز SMS ثم كلمة المرور الجديدة',`<form class="legacy-auth-form" data-f="reset"><label class="legacy-auth-label" for="otp">رمز التحقق المرسل إلى ${esc(phone)}</label><input id="otp" name="token" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required><label class="legacy-auth-label" for="pw">كلمة المرور الجديدة</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><label class="legacy-auth-label" for="pw2">تأكيد كلمة المرور</label><input id="pw2" name="confirm_password" type="password" minlength="8" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" required><button class="btn g legacy-auth-submit">تأكيد الرمز وتغيير كلمة المرور</button></form>`);return hasAccount()?legacyAuth('كلمة مرور جديدة','اختر كلمة مرور جديدة لا تقل عن 8 أحرف',`<form class="legacy-auth-form" data-f="reset"><label class="legacy-auth-label" for="pw">كلمة المرور الجديدة</label><input id="pw" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><button class="btn g legacy-auth-submit">حفظ كلمة المرور</button></form>`):(go('/forgot',true),null)},
+profile:async()=>{S.me=await api('me');return head('حسابي')+`<div class="cd row"><div class="logo" style="width:54px;height:54px;background:var(--s2)">${I('user',26)}</div><div><h3>${esc(S.me.name)}</h3><p>${hasAccount()?`حساب مسجل · ${esc(SESSION.phone||SESSION.email)}`:'حساب زائر · يمكنك إنشاء حساب لحفظ طلباتك'}</p></div></div><div class="cd" style="padding:4px 16px">${mr('list','طلباتي','/orders')}${mr('gear','الإعدادات','/settings')}${mr('help','الدعم والتواصل','/support')}${mr('info','مركز المساعدة','/help')}${mr('shield','سياسة الخصوصية','/privacy')}${mr('doc','الشروط والأحكام','/terms')}${S.me.is_admin?`<a class="mr" href="/admin">${I('lock',22,'var(--ic)')}<span style="flex:1">لوحة الإدارة</span>${I('fwd',18)}</a>`:''}</div><h3 class="sh">المظهر</h3><div class="row" style="margin-top:10px">${[['light','sun','عادي'],['dark','moon','داكن'],['system','phone','الجهاز']].map(t=>`<button class="opt themeb ${S.prefs.th===t[0]?'on':''}" data-a="theme" data-x="${t[0]}">${I(t[1],18)} ${t[2]}</button>`).join('')}</div><button class="btn o danger" data-a="logout">${I('out',18)} تسجيل الخروج</button>`},
 settings:async()=>{S.me=S.me||await api('me');
   let pushPanel='';
   if('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window){
@@ -243,24 +245,103 @@ const ACT={
   },
   toggle:async k=>{if(k==='nt'&&!S.prefs.nt&&Notification.permission!=='granted'){if(await Notification.requestPermission()!=='granted')return toast('الإشعارات محظورة','فعّلها من إعدادات المتصفح.')}S.prefs[k]=!S.prefs[k];savePrefs();render()},
   install:async()=>{installNudge.hidden=true;installNudge.classList.remove('show');clearTimeout(installNudgeTimer);if(!installEvt)return toast('تثبيت الموقع','افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone استخدم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».');const prompt=installEvt;installEvt=null;await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')toast('تم طلب التثبيت','سيظهر شحنة ضمن تطبيقاتك بعد اكتمال الإضافة.',true)},
-  logout:async()=>{const access=await token();void archiveAccountOrders();setSession(null);S.me=null;S.nl=null;S.seen=0;sessionStorage.removeItem('sh7na.pendingEmail');go('/',true);toast('تم تسجيل الخروج','طلباتك السابقة محفوظة على هذا الجهاز.',true);if(access)authCall('logout',{},'POST',access).catch(()=>{})},
+  logout:async()=>{const access=await token();void archiveAccountOrders();setSession(null);S.me=null;S.nl=null;S.seen=0;sessionStorage.removeItem('sh7na.pendingEmail');sessionStorage.removeItem('sh7na.pendingPhone');sessionStorage.removeItem('sh7na.recoveryPhone');S.pendingPassword=null;go('/',true);toast('تم تسجيل الخروج','طلباتك السابقة محفوظة على هذا الجهاز.',true);if(access)authCall('logout',{},'POST',access).catch(()=>{})},
 
   cancel:async no=>{if(!await ask('تأكيد إلغاء الطلب','هل أنت متأكد أنك تريد إلغاء هذا الطلب؟','نعم، ألغِ الطلب','<div class="cancel-warning"><b>تنبيه مهم</b><span>إذا كنت قد حوّلت المبلغ بالفعل، لا تُلغِ الطلب قبل التواصل مع الدعم.</span></div>', 'btn gold'))return;await api('orders/cancel',{order_no:no});toast('تم إلغاء الطلب','تم تحديث حالة الطلب بنجاح.',true);S.nl=null;render()},
-  'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)}};
+  'resend-otp':async()=>{if(!S.otpEmail)return;await authCall('resend',{type:'signup',email:S.otpEmail});toast('تم','أعدنا إرسال رمز التحقق.',true)},
+  'phone-resend':async()=>{const phone=sessionStorage.getItem('sh7na.pendingPhone');if(!phone)throw new ApiError('BAD_INPUT','ابدأ التسجيل من جديد.');await authCall('resend',{type:'phone_change',phone},'POST',await token());toast('تم إرسال الرمز','راجع رسائل SMS على هاتفك.',true)}};
+async function completePhoneSignup(password){
+  if(!SESSION)throw new ApiError('UNAUTHORIZED','انتهت جلسة التسجيل. ابدأ من جديد.');
+  await authCall('user',{password},'PUT',await token());
+  const refreshed=await authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token});
+  setSession(refreshed);
+  sessionStorage.removeItem('sh7na.pendingPhone');
+  S.pendingPassword=null;
+  await afterLogin();
+  toast('أهلًا بك في شحنة','تم تفعيل حسابك برقم الهاتف.',true);
+}
 const FORM={
   pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
   create:async()=>{await ensureGuestSession();const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});saveDeviceOrder(o);try{saveDeviceOrder(await api('order?order_no='+encodeURIComponent(o.order_no)))}catch(e){}S.pkg=S.key=null;go('/pay/'+o.order_no,true)},
   vodafone:async(d,f)=>{await api('pay/vodafone',{...d,order_no:f.dataset.x});go('/result/'+f.dataset.x,true)},
   gateway:async(d,f)=>{await api('pay/gateway',{order_no:f.dataset.x,wallet_method:d.wallet_method,wallet_number:d.wallet_number});toast('تم إنشاء عملية الدفع','انتقلنا إلى تفاصيل العملية، وحالة الدفع تُحدّث بعد تحقق البوابة.',true);go('/result/'+f.dataset.x,true)},
   track:async d=>{let n=d.order_no.trim().toUpperCase();if(/^\d+$/.test(n))n='SH7NA-'+n;go('/result/'+encodeURIComponent(n))},
-  login:async d=>{const email=String(d.email||'').trim().toLowerCase();setSession(await authCall('token?grant_type=password',{email,password:d.password}));await afterLogin()},
-  signup:async d=>{const email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim();if(name.length<2||name.length>60||!(email.indexOf('@')>0&&email.lastIndexOf('.')>email.indexOf('@')+1&&!email.endsWith('.')))throw new ApiError('BAD_INPUT','اكتب الاسم والبريد الإلكتروني بشكل صحيح.');await ensureGuestSession();const redirect=encodeURIComponent(await authRedirect('/finish-signup'));const u=await authCall('user?redirect_to='+redirect,{email,data:{name}},'PUT',await token());sessionStorage.setItem('sh7na.pendingEmail',email);if(u.email_confirmed_at||u.confirmed_at){go('/finish-signup',true)}else{toast('تم ربط البريد','افتح رسالة التأكيد التي أرسلناها. بعد التأكيد ستختار كلمة المرور.',true);go('/verify-email',true)}},
-  forgot:async d=>{const email=String(d.email||'').trim().toLowerCase();if(!(email.indexOf('@')>0&&email.lastIndexOf('.')>email.indexOf('@')+1&&!email.endsWith('.')))throw new ApiError('BAD_INPUT','اكتب بريدًا إلكترونيًا صحيحًا.');await authCall('recover?redirect_to='+encodeURIComponent(await authRedirect('/reset')),{email});toast('تم إرسال الطلب','إذا كان البريد مسجلًا فسيصلك رابط إعادة تعيين كلمة المرور. افحص الرسائل غير المرغوب فيها أيضًا.',true)},
-  
+  login:async d=>{
+    const id=String(d.identifier||'').trim();
+    if(!id)throw new ApiError('BAD_INPUT','اكتب رقم الهاتف أو البريد القديم.');
+    const credentials=id.includes('@')
+      ?{email:id.toLowerCase(),password:d.password}
+      :{phone:normalizeEgyptMobile(id),password:d.password};
+    setSession(await authCall('token?grant_type=password',credentials));
+    await afterLogin();
+  },
+  signup:async d=>{
+    const name=String(d.name||'').trim(),phone=normalizeEgyptMobile(d.phone);
+    const password=String(d.password||''),confirm=String(d.confirm_password||'');
+    if(name.length<2||name.length>60)throw new ApiError('BAD_INPUT','اكتب اسمك الشخصي بشكل صحيح.');
+    if(password.length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+    if(password!==confirm)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');
+    await ensureGuestSession();
+    const u=await authCall('user',{phone,data:{name}},'PUT',await token());
+    if(u.phone_confirmed_at||(u.phone===phone&&!u.new_phone)){
+      await completePhoneSignup(password);
+      return;
+    }
+    sessionStorage.setItem('sh7na.pendingPhone',phone);
+    S.pendingPassword=password;
+    toast('أرسلنا رمز التأكيد','راجع رسائل SMS على رقم هاتفك.',true);
+    go('/verify-phone',true);
+  },
+  'verify-phone':async d=>{
+    const phone=sessionStorage.getItem('sh7na.pendingPhone')||'';
+    if(!phone)throw new ApiError('BAD_INPUT','انتهت خطوة التسجيل. ابدأ من جديد.');
+    const password=S.pendingPassword||String(d.password||'');
+    if(password.length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+    if(!S.pendingPassword&&password!==String(d.confirm_password||''))throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');
+    const verified=await authCall('verify',{type:'phone_change',phone,token:String(d.token||'').trim()});
+    if(verified.access_token)setSession(verified);
+    const user=await authCall('user',undefined,'GET',await token());
+    if(user.phone!==phone||!user.phone_confirmed_at)throw new ApiError('PHONE_NOT_CONFIRMED','لم يتم تأكيد رقم الهاتف. راجع الرمز وحاول مرة أخرى.');
+    await completePhoneSignup(password);
+  },
+  forgot:async d=>{
+    const id=String(d.identifier||'').trim();
+    if(!id)throw new ApiError('BAD_INPUT','اكتب رقم الهاتف أو البريد.');
+    if(id.includes('@')){
+      const email=id.toLowerCase();
+      if(!(email.indexOf('@')>0&&email.lastIndexOf('.')>email.indexOf('@')+1&&!email.endsWith('.')))throw new ApiError('BAD_INPUT','اكتب بريدًا إلكترونيًا صحيحًا.');
+      await authCall('recover?redirect_to='+encodeURIComponent(await authRedirect('/reset')),{email});
+      toast('تم إرسال الطلب','إذا كان البريد مسجلًا فستصلك رسالة الاستعادة.',true);
+      return;
+    }
+    const phone=normalizeEgyptMobile(id);
+    await authCall('otp',{phone,create_user:false});
+    sessionStorage.setItem('sh7na.recoveryPhone',phone);
+    go('/reset',true);
+    toast('أرسلنا رمز التحقق','أدخل رمز SMS لتعيين كلمة مرور جديدة.',true);
+  },
   'finish-signup':async(d,f)=>{if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');if(d.password!==d.confirm_password)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');await authCall('user',{password:d.password},'PUT',await token());const refreshed=await authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token});setSession(refreshed);sessionStorage.removeItem('sh7na.pendingEmail');await afterLogin();toast('أهلًا بك في شحنة','تم تفعيل حسابك بنجاح.',true)},
-  reset:async(d,f)=>{if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');await authCall('user',{password:d.password},'PUT',await token());f.reset();sessionStorage.removeItem('sh7na.pendingEmail');toast('تم تغيير كلمة المرور','تم تحديث كلمة المرور بنجاح.',true);if(route()[0]==='reset')go('/profile',true)},
+  reset:async(d,f)=>{
+    const phone=sessionStorage.getItem('sh7na.recoveryPhone')||'';
+    if(phone){
+      if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      if(d.password!==d.confirm_password)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');
+      const verified=await authCall('verify',{type:'sms',phone,token:String(d.token||'').trim()});
+      setSession(verified);
+    }
+    if(!hasAccount())throw new ApiError('UNAUTHORIZED','تحقق من رمز الهاتف أولًا.');
+    if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+    await authCall('user',{password:d.password},'PUT',await token());
+    const refreshed=await authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token});
+    setSession(refreshed);
+    f.reset();
+    sessionStorage.removeItem('sh7na.recoveryPhone');
+    toast('تم تغيير كلمة المرور','تم تحديث كلمة المرور بنجاح.',true);
+    await afterLogin();
+  },
   profile:async d=>{await api('profile',d);S.me=null;toast('تم الحفظ','',true);render()},
-  ticket:async d=>{await ensureGuestSession();await api('tickets',d);toast('وصلت رسالتك','سيظهر الرد هنا وفي الإشعارات.',true);render()}};
+  ticket:async d=>{await ensureGuestSession();await api('tickets',d);toast('وصلت رسالتك','سيظهر الرد هنا وفي الإشعارات.',true);render()}
+};
 document.addEventListener('click',e=>{
   const trigger=e.target.closest('[data-account-toggle]');
   if(trigger){const root=trigger.closest('.hero-account'),open=root.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(open));root.querySelector('.hero-account-panel').setAttribute('aria-hidden',String(!open));return}
@@ -280,8 +361,8 @@ const offline=()=>$('#off').hidden=navigator.onLine;addEventListener('online',()
 
 (async function start(){theme(S.prefs.th);offline();
   const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('access_token')){setSession(Object.fromEntries(h));const callbackPath=h.get('type')==='recovery'?'/reset':(h.get('type')==='signup'||h.get('type')==='email_change')?'/finish-signup':'/';history.replaceState({},'',callbackPath);try{const u=await authCall('user',undefined,'GET',SESSION.access_token);SESSION.email=u.email_confirmed_at?u.email||'':'';if(u.email_confirmed_at)sessionStorage.removeItem('sh7na.pendingEmail');store.set('sh7na.session',SESSION)}catch(e){setSession(null)}}
-  else if(SESSION){try{const u=await authCall('user',undefined,'GET',await token());SESSION.email=u.email_confirmed_at?u.email||'':'';if(u.email_confirmed_at)sessionStorage.removeItem('sh7na.pendingEmail');store.set('sh7na.session',SESSION)}catch(e){setSession(null)}}
+  if(h.get('access_token')){setSession(Object.fromEntries(h));const callbackPath=h.get('type')==='recovery'?'/reset':(h.get('type')==='signup'||h.get('type')==='email_change')?'/finish-signup':'/';history.replaceState({},'',callbackPath);try{const u=await authCall('user',undefined,'GET',SESSION.access_token);SESSION.email=u.email_confirmed_at?u.email||'':'';SESSION.phone=u.phone_confirmed_at?u.phone||'':'';store.set('sh7na.session',SESSION)}catch(e){setSession(null)}}
+  else if(SESSION){try{const u=await authCall('user',undefined,'GET',await token());SESSION.email=u.email_confirmed_at?u.email||'':'';SESSION.phone=u.phone_confirmed_at?u.phone||'':'';store.set('sh7na.session',SESSION)}catch(e){setSession(null)}}
   if(SESSION)api('me').then(m=>{S.me=m;if(!route().length)render()}).catch(()=>{});
   await render();
   const sp=$('#sp');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),350)}
