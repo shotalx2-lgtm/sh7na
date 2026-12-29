@@ -39,23 +39,40 @@ async function authCall(path,body,method='POST',token){const c=await config();if
     const code=String(d.code||d.error_code||d.error||'').toLowerCase();
     const raw=[d.error_description,d.msg,d.message,d.error].filter(x=>typeof x==='string').join(' ').toLowerCase();
     const detail=code+' '+raw;
-    const message=/email_exists|user_already_exists|already registered|already been registered|email address has already/.test(detail)
-      ?'هذا البريد مسجل بالفعل. سجّل الدخول أو استخدم «نسيت كلمة المرور».'
-      :/over_email_send_rate_limit|email rate limit|only request this after/.test(detail)
-        ?'طلبت إرسال رسالة مؤخرًا. انتظر دقيقة ثم حاول مرة واحدة.'
-        :/invalid login|invalid_credentials/.test(detail)
+    const emailExists=/email_exists|user_already_exists|already registered|already been registered|email address has already/.test(detail);
+    const emailRateLimited=/over_email_send_rate_limit|email rate limit|only request this after/.test(detail);
+    const invalidCredentials=/invalid login|invalid_credentials/.test(detail);
+    const unconfirmed=/not confirmed|email_not_confirmed/.test(detail);
+    const weakPassword=/weak_password|password should|password is too short/.test(detail);
+    const redirectRejected=/redirect|not allowed/.test(detail);
+    const retryAfter=Number(r.headers.get('retry-after')||0);
+    const message=emailExists
+      ?'البريد ده مرتبط بحساب موجود بالفعل. سجّل الدخول بهذا البريد، ولو نسيت كلمة المرور استخدم «نسيت كلمة المرور». إنشاء حساب جديد بنفس البريد مش هيحل المشكلة.'
+      :emailRateLimited
+        ?'خدمة البريد وصلت للحد المسموح لإرسال رسائل التحقق والاستعادة حاليًا؛ الرسالة الجديدة لم تُرسل. تكرار الضغط لن يحل المشكلة. يلزم تفعيل SMTP مخصص لزيادة الإرسال، أو المحاولة بعد تجدد الحد.'
+        :invalidCredentials
           ?'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
-          :/not confirmed|email_not_confirmed/.test(detail)
-            ?'أكّد بريدك الإلكتروني من الرسالة التي وصلتك أولًا.'
-            :/weak_password|password/.test(detail)
+          :unconfirmed
+            ?'الحساب موجود لكن البريد لم يتم تأكيده بعد. افتح رسالة التأكيد أو اطلب إعادة إرسالها بعد رجوع خدمة البريد.'
+            :weakPassword
               ?'كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.'
-              :/redirect|not allowed/.test(detail)
-                ?'رابط العودة غير معتمد في إعدادات الموقع. تواصل مع إدارة شحنة.'
-                :r.status===429?'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.':'تعذر إتمام العملية. حاول مرة أخرى.';
+              :redirectRejected
+                ?'رابط العودة غير معتمد في إعدادات الموقع. راجع إعدادات روابط Supabase.'
+                :r.status===429
+                  ?(retryAfter>0?'محاولات كثيرة. جرّب بعد '+retryAfter+' ثانية.':'تم تجاوز حد المحاولات مؤقتًا. قلّل المحاولات وانتظر إعادة ضبط الحد.')
+                  :'تعذر إتمام العملية. حاول مرة أخرى.';
     console.warn('Supabase Auth request failed',{path,status:r.status,code:code||'unknown'});
-    throw new ApiError('AUTH',message);
+    throw new ApiError(emailExists?'EMAIL_EXISTS':emailRateLimited?'EMAIL_RATE_LIMIT':'AUTH',message);
   }
   return d}
+let guestSessionPromise=null;
+async function ensureGuestSession(){
+  if(SESSION)return SESSION;
+  if(!guestSessionPromise){
+    guestSessionPromise=authCall('signup',{}).then(session=>{setSession(session);return SESSION;}).finally(()=>{guestSessionPromise=null});
+  }
+  return guestSessionPromise;
+}
 let refreshing=null;
 async function token(){if(!SESSION)return null;if(SESSION.expires_at-60>Date.now()/1000)return SESSION.access_token;
   refreshing=refreshing||authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token}).then(setSession).catch(e=>{if(e.code==='AUTH')setSession(null)}).finally(()=>refreshing=null);
