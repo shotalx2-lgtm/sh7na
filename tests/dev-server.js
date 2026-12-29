@@ -80,9 +80,17 @@ async function supabase(req, res, u) {
       return json(res, 200, session({ id, email: b.email, user_metadata: b.data || {} }));
     } catch { return json(res, 400, { msg: 'User already registered' }); }
   }
+  if (p === '/auth/v1/admin/users' && bearer === 'local-service') {
+    try {
+      const id = await sql(`insert into auth.users(phone,password,phone_confirmed_at,raw_user_meta_data) values (:'p',:'w',now(),:'m') returning id;`, {
+        p: b.phone, w: b.password, m: JSON.stringify(b.user_metadata || {}),
+      });
+      return json(res, 201, { id, phone: b.phone, phone_confirmed_at: new Date().toISOString(), user_metadata: b.user_metadata || {} });
+    } catch { return json(res, 422, { code: 'phone_exists' }); }
+  }
   if (p === '/auth/v1/token') {
     if (u.searchParams.get('grant_type') === 'refresh_token') return tokens.has(b.refresh_token) ? json(res, 200, session(tokens.get(b.refresh_token))) : json(res, 400, {});
-    const row = await sql(`select json_build_object('id',id,'email',email,'user_metadata',raw_user_meta_data) from auth.users where email=:'e' and password=:'w';`, { e: b.email, w: b.password });
+    const row = await sql(`select json_build_object('id',id,'email',email,'phone',phone,'phone_confirmed_at',phone_confirmed_at,'user_metadata',raw_user_meta_data) from auth.users where ((:'e' <> '' and email=:'e') or (:'p' <> '' and phone=:'p')) and password=:'w';`, { e: b.email || '', p: b.phone || '', w: b.password });
     return row ? json(res, 200, session(JSON.parse(row))) : json(res, 400, { error_description: 'Invalid login credentials' });
   }
   if (p === '/auth/v1/user') { const user = tokens.get(bearer); return user ? json(res, 200, user) : json(res, 401, {}); }

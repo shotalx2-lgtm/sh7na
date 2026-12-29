@@ -2,6 +2,7 @@
 const sb = require('./supabase');
 const sha7nawy = require('./providers/sha7nawy');
 const webPush = require('web-push');
+const crypto = require('node:crypto');
 
 const ERRORS = {
   NOT_CONFIGURED: [503, 'المتجر غير مربوط بقاعدة البيانات بعد.'],
@@ -19,6 +20,9 @@ const ERRORS = {
   ORDERS_CLOSED: [409, 'استقبال الطلبات متوقف مؤقتًا.'],
   TOO_MANY_PENDING: [429, 'لديك طلبات كثيرة غير مدفوعة. أكملها أو ألغها أولًا.'],
   TOO_MANY: [429, 'محاولات كثيرة. حاول لاحقًا.'],
+  PHONE_EXISTS: [409, 'هذا الرقم مرتبط بحساب بالفعل. جرّب تسجيل الدخول أو استعادة كلمة المرور.'],
+  WEAK_PASSWORD: [400, 'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'],
+  AUTH_CREATE_FAILED: [502, 'تعذر إنشاء الحساب الآن. حاول لاحقًا.'],
   METHOD_UNAVAILABLE: [409, 'طريقة الدفع هذه غير متاحة حاليًا.'],
   NOT_ALLOWED: [409, 'هذا الإجراء غير متاح لحالة الطلب الحالية.'],
   NOT_PAID: [409, 'لا يمكن تأكيد الشحن قبل تأكيد الدفع.'],
@@ -265,6 +269,40 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
       }
       if (!sb.configured()) fail('NOT_CONFIGURED');
       if (route === 'POST webhooks/sha7nawy') return await handleWebhook(req, res, provider, pushClient);
+
+      if (route === 'POST auth/register') {
+        const b = await readJson(req, 8000);
+        const name = String(b.name || '').trim();
+        const rawPhone = String(b.phone || '').trim().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
+        let digits = rawPhone.replace(/\D/g, '');
+        if (digits.startsWith('0020')) digits = digits.slice(2);
+        const phone = digits.startsWith('20') ? '+' + digits
+          : digits.startsWith('0') && digits.length === 11 ? '+20' + digits.slice(1)
+          : digits.length === 10 && digits.startsWith('1') ? '+20' + digits : '';
+        const password = String(b.password || '');
+        if (name.length < 2 || name.length > 60 || !/^\+201[0125]\d{8}$/.test(phone)) fail('BAD_INPUT');
+        if (password.length < 10 || password.length > 128) fail('WEAK_PASSWORD');
+        const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+        if (!secret) fail('NOT_CONFIGURED');
+        const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'unknown').trim().slice(0, 128);
+        const digest = value => crypto.createHmac('sha256', secret).update(value).digest('hex');
+        const allowed = await sb.rpc('api_auth_signup_allowed', {
+          ip_hash: digest('ip:' + ip),
+          phone_hash: digest('phone:' + phone),
+        });
+        if (!allowed || allowed.allowed !== true) fail('TOO_MANY');
+        const created = await sb.call('/auth/v1/admin/users', {
+          body: { phone, password, phone_confirm: true, user_metadata: { name } },
+        });
+        if (!created.ok) {
+          const detail = String(created.data?.code || created.data?.msg || created.data?.message || created.data?.error || '').toLowerCase();
+          if (/phone_exists|user_already_exists|already registered/.test(detail)) fail('PHONE_EXISTS');
+          if (/weak_password|password.*(short|weak)/.test(detail)) fail('WEAK_PASSWORD');
+          console.warn('Phone account creation rejected', created.status, created.data?.code || created.data?.error_code || 'unknown');
+          fail('AUTH_CREATE_FAILED');
+        }
+        return send(res, 201, { ok: true });
+      }
 
       if (route === 'GET push/config') {
         const cfg = await sb.rpc('api_push_config', {});

@@ -35,6 +35,25 @@ test.before(async () => {
   q(`insert into admin_users(user_id,name) select id,'صاحب المتجر' from auth.users where email='boss@test.local';`);
 });
 
+test('تسجيل الهاتف دون OTP مع تحديد إنشاء الحسابات', async () => {
+  const created = [];
+  for (let i = 0; i < 5; i++) {
+    const phone = '0101234567' + i;
+    const r = await call('/api/auth/register', { body: { name: 'Test User', phone, password: 'StrongPass123' } });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    created.push('+20' + phone.slice(1));
+  }
+  const login = await call('/sb/auth/v1/token?grant_type=password', {
+    body: { phone: created[0], password: 'StrongPass123' },
+  });
+  assert.equal(login.status, 200);
+  assert.ok(login.data.user.phone_confirmed_at, 'new phone accounts are confirmed by the server without an OTP flow');
+  const limited = await call('/api/auth/register', {
+    body: { name: 'Sixth User', phone: '01012345675', password: 'StrongPass123' },
+  });
+  assert.equal(limited.status, 429, 'more than five signup attempts from one IP in 15 minutes are blocked');
+});
+
 test('1-3 الصفحة الرئيسية والباقات والأسعار كما في الأصل', async () => {
   assert.equal((await call('/')).status, 200);
   products = (await call('/api/catalog')).data.products;
