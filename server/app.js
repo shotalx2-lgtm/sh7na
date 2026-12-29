@@ -260,8 +260,8 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
 
       if (route === 'GET config') {
         return send(res, 200, sb.configured()
-          ? { configured: true, supabaseUrl: sb.url(), supabaseAnonKey: sb.anonKey() }
-          : { configured: false });
+          ? { configured: true, supabaseUrl: sb.url(), supabaseAnonKey: sb.anonKey(), siteUrl: siteUrl() || 'https://sh7na.vercel.app' }
+          : { configured: false, siteUrl: siteUrl() || 'https://sh7na.vercel.app' });
       }
       if (!sb.configured()) fail('NOT_CONFIGURED');
       if (route === 'POST webhooks/sha7nawy') return await handleWebhook(req, res, provider, pushClient);
