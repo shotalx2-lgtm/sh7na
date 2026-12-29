@@ -324,7 +324,7 @@ const FORM={
     if(phone){
       if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
       if(d.password!==d.confirm_password)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');
-      const verified=await authCall('verify',{type:'sms',phone,token:String(d.token||'').trim()});
+      const verified=await authBackend('verify',{phone,token:String(d.token||'').trim()});
       setSession(verified);
     }
     if(!hasAccount())throw new ApiError('UNAUTHORIZED','تحقق من رمز الهاتف أولًا.');
