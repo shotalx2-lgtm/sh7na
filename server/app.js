@@ -345,7 +345,11 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
               webhookUrl: siteUrl() + '/api/webhooks/sha7nawy',
             });
           } catch (e) {
-            console.error('gateway create failed', e.code || e.message);
+            console.error('gateway create failed', {
+              code: String(e.code || e.message || 'UNKNOWN').slice(0, 80),
+              httpStatus: Number.isInteger(e.httpStatus) ? e.httpStatus : null,
+              providerMessage: String(e.providerMessage || '').slice(0, 240),
+            });
             if (e.message === 'GATEWAY_AMOUNT_LIMIT') fail('GATEWAY_AMOUNT_LIMIT');
             if (e.message === 'GATEWAY_CONFIG_ERROR') fail('GATEWAY_CONFIG_ERROR');
             fail('GATEWAY_ERROR');

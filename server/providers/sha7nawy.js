@@ -70,9 +70,17 @@ async function request(path, { method = 'GET', body, key } = {}) {
   const accepted = response.ok && data && envelope.success !== false && !hasErrors;
   if (!accepted) {
     const code = String(envelope && envelope.code || '');
+    // Keep a short, sanitized provider explanation for server-side diagnosis.
+    const providerMessage = String(
+      envelope && (envelope.message || envelope.error_description ||
+        (Array.isArray(envelope.errors) ? envelope.errors.map(x =>
+          typeof x === 'string' ? x : x && (x.message || x.code) || ''
+        ).filter(Boolean).join('; ') : envelope.errors && (envelope.errors.message || envelope.errors.code)) || '')
+    ).replace(/[\\r\\n\\t]+/g, ' ').replace(/\\s{2,}/g, ' ').slice(0, 240);
     const error = new Error('GATEWAY_API_ERROR');
     error.code = code;
     error.httpStatus = response.status;
+    error.providerMessage = providerMessage;
     throw error;
   }
   return { envelope, data };
