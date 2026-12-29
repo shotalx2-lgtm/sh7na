@@ -290,7 +290,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           ip_hash: digest('ip:' + ip),
           phone_hash: digest('phone:' + phone),
         });
-        if (allowed !== true) fail('TOO_MANY');
+        if (!allowed || allowed.allowed !== true) fail('TOO_MANY');
         const created = await sb.call('/auth/v1/admin/users', {
           body: { phone, password, phone_confirm: true, user_metadata: { name } },
         });
