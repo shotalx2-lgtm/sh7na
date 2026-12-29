@@ -361,7 +361,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
         const rawPhone = String(b.phone || '').trim();
         let channel, identity, providerPath, payload;
         if (email) {
-          if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254) fail('BAD_INPUT');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) fail('BAD_INPUT');
           channel = 'email'; identity = 'email:' + email;
           const redirect = new URL('/reset', siteUrl() || 'https://sh7na.vercel.app').toString();
           providerPath = '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect);
