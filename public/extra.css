@@ -334,3 +334,25 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 .pay-option:focus-within{outline:3px solid color-mix(in srgb,var(--wallet,var(--pr)) 28%,transparent);outline-offset:3px}
 @media(max-width:380px){.hero-pay-orb{width:39px;height:39px}.hero-payment-orbs{gap:11px}.pay-option{min-height:76px;padding:12px 13px}.pay-mark{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){.hero-pay-orb{animation:none!important}}
+
+
+/* Legacy SH7NA login layout: centered logo, welcome title, stacked fields and actions */
+.legacy-auth{max-width:430px;margin:0 auto;padding:30px 10px 34px;min-height:calc(100svh - 100px);animation:legacyAuthIn .35s ease-out both}
+.legacy-auth>.al{width:88px;height:88px;border-radius:24px;display:block;margin:0 auto 14px;object-fit:contain;box-shadow:0 12px 32px #0038ff66}
+.legacy-auth h1{text-align:center;font-size:30px;margin:0 0 5px}
+.legacy-auth-sub{text-align:center;margin:0 auto 20px;max-width:320px}
+.legacy-auth-form{display:grid;gap:0}
+.legacy-auth-form input{margin-top:10px;min-height:52px;border-radius:15px;padding:14px 16px}
+.legacy-auth-forgot{display:flex;justify-content:flex-start;margin:3px 0 2px}
+.legacy-auth-form .btn{margin-top:12px;min-height:50px;border-radius:15px}
+.legacy-auth-create{margin-top:11px;min-height:50px;border-radius:15px;text-align:center}
+.legacy-auth-back{display:flex;justify-content:center;margin:13px auto 0}
+@keyframes legacyAuthIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+
+/* Native browser PWA install suggestion, above the three-tab dock */
+.sh7na-install-nudge{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:29;display:flex;align-items:center;justify-content:center;gap:9px;width:calc(100% - 40px);max-width:220px;min-height:44px;padding:9px 16px;border:1px solid #ffffff45;border-radius:999px;background:linear-gradient(115deg,#1648d8,#082a91);color:#fff;font:900 14px Tajawal,sans-serif;box-shadow:0 10px 30px #00174d66,0 0 0 4px #2f6bff18;cursor:pointer;transform:translate(-50%,8px);opacity:0;transition:opacity .22s ease,transform .22s ease}
+.sh7na-install-nudge[hidden]{display:none}
+.sh7na-install-nudge.show{opacity:1;transform:translate(-50%,0);animation:installNudgeGlow 2.8s ease-in-out infinite}
+.sh7na-install-nudge>span:first-child{color:#ffe27a;font-size:19px;line-height:1}
+@keyframes installNudgeGlow{50%{box-shadow:0 12px 34px #00174d77,0 0 0 7px #2f6bff12}}
+@media(prefers-reduced-motion:reduce){.legacy-auth,.sh7na-install-nudge{animation:none!important;transition:none!important}}
