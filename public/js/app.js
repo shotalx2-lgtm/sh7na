@@ -34,12 +34,12 @@ const problem=m=>`<div class="ne"><div class="ci">${I('alert',44,'var(--mu)')}</
 async function catalog(fresh){if(!S.cat||fresh){S.cat=await api('catalog')}return S.cat}
 const product=id=>S.cat.products.find(p=>String(p.id)===String(id));
 
-async function accountBar(){
+function accountBar(){
   const signed=!!SESSION?.email;
   return `<div class="account-bar"><a class="account-brand" href="/" data-link><img src="/assets/logo.png" alt="SH7NA"><span>شحنة</span></a><div class="account-actions">${signed?'<a class="account-profile" href="/profile" data-link>'+I('user',17)+' حسابي</a><button class="account-logout" data-a="logout">'+I('out',16)+' خروج</button>':link('/login','تسجيل الدخول','account-login')}</div></div>`;
 }
 
-function render(){
+async function render(){
   const n=++NAV;clearTimeout(POLL);const [page='',arg]=route();
   document.querySelectorAll('.sheet').forEach(e=>e.remove());
   document.documentElement.classList.remove('dn');
