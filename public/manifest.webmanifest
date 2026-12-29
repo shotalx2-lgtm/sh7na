@@ -1,1 +1,56 @@
-{"name":"شحنة – SH7NA","short_name":"شحنة","description":"شحن شدات ببجي موبايل UC بالـ ID","lang":"ar","dir":"rtl","id":"/","start_url":"/","scope":"/","display":"standalone","orientation":"any","background_color":"#030719","theme_color":"#030719","icons":[{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "name": "شحنة – SH7NA",
+  "short_name": "شحنة",
+  "description": "شحن شدات ببجي موبايل UC بالـ ID",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030719",
+  "theme_color": "#030719",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "اشحن الآن",
+      "short_name": "شحن",
+      "description": "افتح باقات الشحن مباشرة",
+      "url": "/packages",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "طلباتي",
+      "short_name": "طلباتي",
+      "description": "تابع طلباتك وحالاتها",
+      "url": "/orders",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
