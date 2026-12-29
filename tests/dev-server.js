@@ -95,7 +95,7 @@ async function supabase(req, res, u) {
   }
   if (p === '/auth/v1/user') { const user = tokens.get(bearer); return user ? json(res, 200, user) : json(res, 401, {}); }
   if (p === '/auth/v1/logout') { tokens.delete(bearer); return json(res, 200, {}); }
-  if (p === '/auth/v1/recover') return json(res, 200, {});
+  if (p === '/auth/v1/recover' || p === '/auth/v1/otp') return json(res, 200, {});
   if (p.startsWith('/auth/v1/admin/users/') && bearer === 'local-service') { await sql(`delete from auth.users where id=:'i';`, { i: p.split('/').pop() }); return json(res, 200, {}); }
   json(res, 404, {});
 }
