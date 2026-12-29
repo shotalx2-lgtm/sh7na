@@ -283,7 +283,7 @@ const FORM={
     if(password!==confirm)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');
     await ensureGuestSession();
     const u=await authCall('user',{phone,data:{name}},'PUT',await token());
-    if(u.phone_confirmed_at||(u.phone===phone&&!u.new_phone)){
+    if(u.phone_confirmed_at){
       await completePhoneSignup(password);
       return;
     }
