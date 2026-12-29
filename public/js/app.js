@@ -272,7 +272,7 @@ const FORM={
     const credentials=id.includes('@')
       ?{email:id.toLowerCase(),password:d.password}
       :{phone:normalizeEgyptMobile(id),password:d.password};
-    setSession(await authCall('token?grant_type=password',credentials));
+    setSession(await authBackend('login',credentials));
     await afterLogin();
   },
   signup:async d=>{
@@ -287,7 +287,7 @@ const FORM={
     } catch(e) { throw new ApiError('OFFLINE','تعذر الاتصال. حاول مرة أخرى.'); }
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new ApiError(result.error||'AUTH_CREATE_FAILED',result.message||'تعذر إنشاء الحساب الآن.');
-    setSession(await authCall('token?grant_type=password',{phone,password}));
+    setSession(await authBackend('login',{phone,password}));
     await afterLogin();
   },
   'verify-phone':async d=>{
@@ -308,15 +308,15 @@ const FORM={
     if(id.includes('@')){
       const email=id.toLowerCase();
       if(!(email.indexOf('@')>0&&email.lastIndexOf('.')>email.indexOf('@')+1&&!email.endsWith('.')))throw new ApiError('BAD_INPUT','اكتب بريدًا إلكترونيًا صحيحًا.');
-      await authCall('recover?redirect_to='+encodeURIComponent(await authRedirect('/reset')),{email});
-      toast('تم إرسال الطلب','إذا كان البريد مسجلًا فستصلك رسالة الاستعادة.',true);
+      await authBackend('recover',{email});
+      toast('تم استلام الطلب','إذا كان البريد مسجلًا فستصلك رسالة الاستعادة.',true);
       return;
     }
     const phone=normalizeEgyptMobile(id);
-    await authCall('otp',{phone,create_user:false});
+    await authBackend('recover',{phone});
     sessionStorage.setItem('sh7na.recoveryPhone',phone);
     go('/reset',true);
-    toast('أرسلنا رمز التحقق','أدخل رمز SMS لتعيين كلمة مرور جديدة.',true);
+    toast('تم استلام الطلب','إذا كان الرقم مرتبطًا بحساب، فسيصلك رمز استعادة.',true);
   },
   'finish-signup':async(d,f)=>{if(String(d.password||'').length<8)throw new ApiError('BAD_INPUT','كلمة المرور يجب أن تكون 8 أحرف على الأقل.');if(d.password!==d.confirm_password)throw new ApiError('BAD_INPUT','كلمتا المرور غير متطابقتين.');await authCall('user',{password:d.password},'PUT',await token());const refreshed=await authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token});setSession(refreshed);sessionStorage.removeItem('sh7na.pendingEmail');await afterLogin();toast('أهلًا بك في شحنة','تم تفعيل حسابك بنجاح.',true)},
   reset:async(d,f)=>{
