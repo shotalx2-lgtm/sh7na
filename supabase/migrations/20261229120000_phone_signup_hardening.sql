@@ -12,7 +12,7 @@ revoke all on public.auth_signup_attempts from public, anon, authenticated;
 grant all on public.auth_signup_attempts to service_role;
 
 create or replace function public.api_auth_signup_allowed(p jsonb)
-returns boolean
+returns jsonb
 language plpgsql
 security definer
 set search_path = public
@@ -25,7 +25,7 @@ declare
 begin
   if coalesce(v_ip_hash, '') !~ '^[0-9a-f]{64}$'
      or coalesce(v_phone_hash, '') !~ '^[0-9a-f]{64}$' then
-    return false;
+    return jsonb_build_object('allowed', false);
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('signup-ip:' || v_ip_hash, 0));
