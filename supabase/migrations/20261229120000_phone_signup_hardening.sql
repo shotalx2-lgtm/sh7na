@@ -11,7 +11,7 @@ alter table public.auth_signup_attempts enable row level security;
 revoke all on public.auth_signup_attempts from public, anon, authenticated;
 grant all on public.auth_signup_attempts to service_role;
 
-create or replace function public.api_auth_signup_allowed(ip_hash text, phone_hash text)
+create or replace function public.api_auth_signup_allowed(p_ip_hash text, p_phone_hash text)
 returns boolean
 language plpgsql
 security definer
@@ -21,22 +21,22 @@ declare
   ip_attempts integer;
   phone_attempts integer;
 begin
-  if coalesce(ip_hash, '') !~ '^[0-9a-f]{64}$'
-     or coalesce(phone_hash, '') !~ '^[0-9a-f]{64}$' then
+  if coalesce(p_ip_hash, '') !~ '^[0-9a-f]{64}$'
+     or coalesce(p_phone_hash, '') !~ '^[0-9a-f]{64}$' then
     return false;
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended('signup-ip:' || ip_hash, 0));
-  perform pg_advisory_xact_lock(hashtextextended('signup-phone:' || phone_hash, 0));
+  perform pg_advisory_xact_lock(hashtextextended('signup-ip:' || p_ip_hash, 0));
+  perform pg_advisory_xact_lock(hashtextextended('signup-phone:' || p_phone_hash, 0));
 
   select count(*) into ip_attempts
   from public.auth_signup_attempts
-  where auth_signup_attempts.ip_hash = api_auth_signup_allowed.ip_hash
+  where auth_signup_attempts.ip_hash = p_ip_hash
     and created_at > now() - interval '15 minutes';
 
   select count(*) into phone_attempts
   from public.auth_signup_attempts
-  where auth_signup_attempts.phone_hash = api_auth_signup_allowed.phone_hash
+  where auth_signup_attempts.phone_hash = p_phone_hash
     and created_at > now() - interval '1 hour';
 
   if ip_attempts >= 5 or phone_attempts >= 3 then
@@ -44,7 +44,7 @@ begin
   end if;
 
   insert into public.auth_signup_attempts(ip_hash, phone_hash)
-  values (api_auth_signup_allowed.ip_hash, api_auth_signup_allowed.phone_hash);
+  values (p_ip_hash, p_phone_hash);
 
   delete from public.auth_signup_attempts
   where created_at < now() - interval '24 hours';
