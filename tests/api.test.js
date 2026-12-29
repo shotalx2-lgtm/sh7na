@@ -54,6 +54,43 @@ test('تسجيل الهاتف دون OTP مع تحديد إنشاء الحساب
   assert.equal(limited.status, 429, 'more than five signup attempts from one IP in 15 minutes are blocked');
 });
 
+test('تسجيل الدخول عبر الخادم وحدود التخمين', async () => {
+  const good = await call('/api/auth/login', { body: { identifier: 'alice@test.local', password: 'password123' } });
+  assert.equal(good.status, 200);
+  assert.ok(good.data.access_token);
+  for (let i = 0; i < 7; i++) {
+    const bad = await call('/api/auth/login', { body: { identifier: 'alice@test.local', password: 'wrong-password' } });
+    assert.equal(bad.status, 401);
+    assert.equal(bad.data.error, 'INVALID_LOGIN');
+  }
+  const blocked = await call('/api/auth/login', { body: { identifier: 'alice@test.local', password: 'password123' } });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.data.error, 'AUTH_RATE_LIMITED');
+});
+
+test('استعادة الحساب لا تكشف وجود البريد أو الهاتف وتحد من الطلبات', async () => {
+  for (let i = 0; i < 3; i++) {
+    const r = await call('/api/auth/recover', { body: { email: 'alice@test.local' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data, { ok: true });
+  }
+  const limited = await call('/api/auth/recover', { body: { email: 'alice@test.local' } });
+  assert.equal(limited.status, 200, 'recovery response stays uniform after the rate limit');
+  assert.deepEqual(limited.data, { ok: true });
+  const count = q(`select count(*) from auth_guard_attempts where action='recovery' and created_at > now()-interval '1 hour';`);
+  assert.equal(count, '3');
+  assert.equal((await call('/api/auth/recover', { body: { phone: '+201012345678' } })).status, 200);
+  assert.equal((await call('/api/auth/recover', { body: { phone: 'bad' } })).status, 400);
+  for (let i = 0; i < 6; i++) {
+    const invalidCode = await call('/api/auth/verify', { body: { phone: '+201012345678', token: '000000' } });
+    assert.equal(invalidCode.status, 400);
+    assert.equal(invalidCode.data.error, 'INVALID_RECOVERY_CODE');
+  }
+  const throttledCode = await call('/api/auth/verify', { body: { phone: '+201012345678', token: '123456' } });
+  assert.equal(throttledCode.status, 429);
+  assert.equal(throttledCode.data.error, 'AUTH_RATE_LIMITED');
+});
+
 test('1-3 الصفحة الرئيسية والباقات والأسعار كما في الأصل', async () => {
   assert.equal((await call('/')).status, 200);
   products = (await call('/api/catalog')).data.products;

@@ -18,9 +18,36 @@ const METHOD={vodafone_cash:'فودافون كاش',sha7nawy:'Sha7nawy Gate'};
 const badge=s=>{const x=STATUS[s]||[s,'#97A2D6'];return`<span class="stb" style="color:${x[1]};background:${x[1]}22">${x[0]}</span>`};
 const rows=a=>a.filter(Boolean).map(r=>`<div class="rw"><p>${r[0]}</p><b>${r[1]}</b></div>`).join('');
 
-let SESSION=store.get('sh7na.session',null),CONF=null;
+function readSession(){
+  try {
+    const saved=sessionStorage.getItem('sh7na.session');
+    if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.access_token){if(!parsed.last_seen_at){parsed.last_seen_at=Date.now();try{sessionStorage.setItem('sh7na.session',JSON.stringify(parsed));}catch(e){}}return parsed;}}
+  } catch(e) {}
+  const legacy=store.get('sh7na.session',null);
+  if(legacy&&legacy.access_token){
+    legacy.last_seen_at=Date.now();
+    try{sessionStorage.setItem('sh7na.session',JSON.stringify(legacy));}catch(e){}
+    store.set('sh7na.session',null);
+    return legacy;
+  }
+  return null;
+}
+let SESSION=readSession(),CONF=null;
 async function config(){if(!CONF){const r=await fetch('/api/config');CONF=await r.json()}return CONF}
-function setSession(s){SESSION=s&&s.access_token?{access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),email:(s.user&&s.user.email)||(SESSION&&SESSION.email)||'',phone:(s.user&&s.user.phone)||(SESSION&&SESSION.phone)||''}:null;store.set('sh7na.session',SESSION)}
+function persistSession(){
+  try{SESSION?sessionStorage.setItem('sh7na.session',JSON.stringify(SESSION)):sessionStorage.removeItem('sh7na.session');}catch(e){}
+  store.set('sh7na.session',null);
+}
+function setSession(s){
+  SESSION=s&&s.access_token?{
+    access_token:s.access_token,refresh_token:s.refresh_token,
+    expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600),
+    last_seen_at:Date.now(),
+    email:(s.user&&s.user.email)||(SESSION&&SESSION.email)||'',
+    phone:(s.user&&s.user.phone)||(SESSION&&SESSION.phone)||''
+  }:null;
+  persistSession();
+}
 class ApiError extends Error{constructor(code,msg){super(msg);this.code=code}}
 function normalizeEgyptMobile(value){
   const raw=String(value||'').trim().replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
@@ -41,6 +68,14 @@ async function authRedirect(path){
   if(target.protocol!=='https:'&&!['localhost','127.0.0.1','::1'].includes(target.hostname))
     throw new ApiError('AUTH_REDIRECT','تعذر تجهيز رابط آمن لإكمال العملية.');
   return target.toString();
+}
+async function authBackend(path,body){
+  let r;
+  try{r=await fetch('/api/auth/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),cache:'no-store'});}
+  catch(e){throw new ApiError('OFFLINE','تعذر الاتصال. تأكد من الإنترنت.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new ApiError(d.error||'AUTH',d.message||'تعذر إتمام العملية. حاول مرة أخرى.');
+  return d;
 }
 async function authCall(path,body,method='POST',token){const c=await config();if(!c.configured)throw new ApiError('NOT_CONFIGURED','المتجر غير مربوط بقاعدة البيانات بعد.');
   let r;try{r=await fetch(c.supabaseUrl+'/auth/v1/'+path,{method,headers:{apikey:c.supabaseAnonKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new ApiError('OFFLINE','تعذر الاتصال. تأكد من الإنترنت.')}
@@ -101,9 +136,26 @@ async function ensureGuestSession(){
   return guestSessionPromise;
 }
 let refreshing=null;
-async function token(){if(!SESSION)return null;if(SESSION.expires_at-60>Date.now()/1000)return SESSION.access_token;
-  refreshing=refreshing||authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token}).then(setSession).catch(e=>{if(e.code==='AUTH')setSession(null)}).finally(()=>refreshing=null);
-  await refreshing;return SESSION&&SESSION.access_token}
+async function token(){
+  if(!SESSION)return null;
+  const now=Date.now();
+  if(SESSION.last_seen_at&&now-SESSION.last_seen_at>12*60*60*1000){setSession(null);return null;}
+  if(SESSION.expires_at-60>now/1000)return SESSION.access_token;
+  refreshing=refreshing||authCall('token?grant_type=refresh_token',{refresh_token:SESSION.refresh_token})
+    .then(setSession).catch(e=>{if(e.code==='AUTH')setSession(null)}).finally(()=>refreshing=null);
+  await refreshing;
+  return SESSION&&SESSION.access_token;
+}
+let sessionActivityWrite=0;
+function markSessionActivity(){
+  if(!SESSION)return;
+  const now=Date.now();
+  if(now-sessionActivityWrite<60000)return;
+  sessionActivityWrite=now;
+  SESSION.last_seen_at=now;
+  persistSession();
+}
+['pointerdown','keydown','touchstart','click'].forEach(type=>addEventListener(type,markSessionActivity,{passive:true}));
 async function api(path,body){const t=await token();let r;
   try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'})}
   catch(e){throw new ApiError('OFFLINE','لا يوجد اتصال بالإنترنت. لم يتم تنفيذ العملية.')}

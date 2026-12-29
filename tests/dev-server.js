@@ -95,7 +95,11 @@ async function supabase(req, res, u) {
   }
   if (p === '/auth/v1/user') { const user = tokens.get(bearer); return user ? json(res, 200, user) : json(res, 401, {}); }
   if (p === '/auth/v1/logout') { tokens.delete(bearer); return json(res, 200, {}); }
-  if (p === '/auth/v1/recover') return json(res, 200, {});
+  if (p === '/auth/v1/recover' || p === '/auth/v1/otp') return json(res, 200, {});
+  if (p === '/auth/v1/verify') {
+    if (String(b.token || '') !== '123456') return json(res, 400, { msg: 'Token has expired or is invalid' });
+    return json(res, 200, session({ id: crypto.randomUUID(), phone: b.phone, phone_confirmed_at: new Date().toISOString(), user_metadata: {} }));
+  }
   if (p.startsWith('/auth/v1/admin/users/') && bearer === 'local-service') { await sql(`delete from auth.users where id=:'i';`, { i: p.split('/').pop() }); return json(res, 200, {}); }
   json(res, 404, {});
 }
