@@ -47,9 +47,9 @@ function showNextToast(){
   if(toastActive||!toastQueue.length)return;
   toastActive=true;
   const item=toastQueue.shift(),box=$('#ts'),d=document.createElement('div');
-  d.className='toast'+(item.ok?' ok':'');
+  d.className='toast island-toast'+(item.ok?' ok':'');
   d.setAttribute('role','status');
-  const logos={vodafone:'https://media.elbalad.news/2024/10/large/956/3/532.jpeg',orange:'https://media.egyin.com/ArticleUpload/2025/8/27/d348ecefc59798c34d2b_1816_120113.jpg',etisalat:'https://fastly.mwm-storage.mwmcdn.com/raw_files/ece7909b-4bd0-4bc8-a70a-3a1a1322ce29'};const logo=item.brand&&logos[item.brand]?`<img class="toast-brand" src="${logos[item.brand]}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';d.innerHTML=`${logo}<div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
+  d.innerHTML=`<span class="island-indicator" aria-hidden="true"></span><div class="tt"><b>${esc(item.title)}</b>${item.body?`<p>${esc(item.body)}</p>`:''}</div>`;
   box.appendChild(d);
   let closed=false,dragging=false,startX=0,startY=0,dragX=0,dragY=0;
   const close=(x=0,y=-1)=>{
@@ -62,7 +62,7 @@ function showNextToast(){
       d.remove();
       toastActive=false;
       showNextToast();
-    },340);
+    },260);
   };
   d.addEventListener('pointerdown',e=>{dragging=true;startX=e.clientX;startY=e.clientY;dragX=0;dragY=0;d.style.transition='none';d.setPointerCapture?.(e.pointerId)});
   d.addEventListener('pointermove',e=>{
@@ -80,7 +80,7 @@ function showNextToast(){
   };
   d.addEventListener('pointerup',finishSwipe);
   d.addEventListener('pointercancel',finishSwipe);
-  setTimeout(()=>close(0,-1),5200);
+  setTimeout(()=>close(0,-1),3600);
 }
 function sheet(html){const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.innerHTML=`<div>${html}</div>`;d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.remove()});document.body.appendChild(d);return d}
 function ask(title,text,yes,extra='',yesClass='btn g'){return new Promise(res=>{const d=sheet(`<div class="confirm-sheet ${yesClass.includes('gold')?'cancel-sheet':''}"><div class="confirm-grip"></div><div class="confirm-heading"><span class="confirm-symbol">${yesClass.includes('gold')?'!':'?'}</span><h2>${title}</h2></div><p>${text}</p>${extra}<button class="${yesClass}" data-yes>${yes}</button><button class="btn o" data-close>رجوع بدون إلغاء</button></div>`);d.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){const v=$('textarea,input',d);res(v?v.value.trim():true);d.remove()}else if(e.target===d||e.target.closest('[data-close]'))res(null)})})}
