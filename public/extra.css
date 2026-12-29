@@ -153,3 +153,35 @@ html.sh7na-refreshing:before{content:"";position:fixed;top:0;left:0;right:0;heig
 
 /* اعرض الشعار الأصلي كاملًا داخل مربع الدفع */
 .pay-mark img{object-fit:contain!important;padding:4px!important;box-sizing:border-box;background:transparent}
+
+
+/* SH7NA UI polish: stable waiting icon, soft wallet tints, compact notifications */
+.fx{position:relative;isolation:isolate;animation:sh7naStatusIn .32s cubic-bezier(.2,.8,.2,1) both;transform:none!important}
+.fx i{position:relative;z-index:1;animation:sh7naStatusIconIn .38s .04s cubic-bezier(.2,.9,.3,1) both}
+@keyframes sh7naStatusIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes sh7naStatusIconIn{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
+.fx.fx-wait{border-color:#FFB02088;background:radial-gradient(circle,#FFB02022 0%,#FFB0200a 58%,transparent 72%);box-shadow:0 0 0 5px #FFB0200d,inset 0 0 22px #FFB02012}
+.fx.fx-wait i{background:linear-gradient(145deg,#ffd84d,#f2ae00);color:#172033!important;box-shadow:0 8px 24px #f2ae0050,inset 0 1px 0 #ffffff80}
+.fx.fx-wait:before,.fx.fx-wait:after{content:"";position:absolute;inset:-5px;border:2px solid #FFB020;border-radius:50%;pointer-events:none;animation:sh7naClockPulse 2.1s ease-out infinite}
+.fx.fx-wait:after{animation-delay:1.05s}
+@keyframes sh7naClockPulse{0%{transform:scale(.86);opacity:.8}85%,100%{transform:scale(1.48);opacity:0}}
+/* Remove the old horizontal shake that moved the entire status card. */
+@keyframes shk{0%,100%{transform:none}}
+.pay-option.vf{--wallet:#e60000;background:linear-gradient(110deg,color-mix(in srgb,#e60000 11%,var(--cd)),color-mix(in srgb,#e60000 4%,var(--cd)) 55%,var(--cd))}
+.pay-option.or{--wallet:#ff7900;background:linear-gradient(110deg,color-mix(in srgb,#ff7900 12%,var(--cd)),color-mix(in srgb,#ff7900 4%,var(--cd)) 55%,var(--cd))}
+.pay-option.et{--wallet:#e40020;background:linear-gradient(110deg,color-mix(in srgb,#e40020 11%,var(--cd)),color-mix(in srgb,#e40020 4%,var(--cd)) 55%,var(--cd))}
+.pay-option.vf:before{background:linear-gradient(105deg,transparent 8%,#e600001c 48%,transparent 88%)}
+.pay-option.or:before{background:linear-gradient(105deg,transparent 8%,#ff790020 48%,transparent 88%)}
+.pay-option.et:before{background:linear-gradient(105deg,transparent 8%,#e400201c 48%,transparent 88%)}
+.pay-option:has(input:checked),.pay-option.selected{border-color:var(--wallet,var(--ic));box-shadow:0 8px 22px color-mix(in srgb,var(--wallet,var(--ic)) 16%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--wallet,var(--ic)) 20%,transparent)}
+.pay-option:has(input:checked) .pay-check,.pay-option.selected .pay-check{background:var(--wallet,var(--ic));border-color:var(--wallet,var(--ic));box-shadow:0 0 0 4px color-mix(in srgb,var(--wallet,var(--ic)) 13%,transparent)}
+.pay-mark{background:color-mix(in srgb,var(--wallet,#fff) 15%,#fff)!important;border:1px solid color-mix(in srgb,var(--wallet,#fff) 22%,transparent);box-shadow:0 5px 16px color-mix(in srgb,var(--wallet,#000) 18%,transparent),inset 0 0 18px color-mix(in srgb,var(--wallet,#fff) 12%,transparent)}
+.pay-option.et .pay-mark{background:color-mix(in srgb,#e40020 16%,#fff)!important}
+#ts .toast{width:fit-content;min-width:0;max-width:min(430px,calc(100vw - 24px));padding:10px 13px;gap:10px}
+#ts .toast .tt{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
+#ts .toast .tt b{overflow-wrap:anywhere;line-height:1.45}
+#ts .toast .tt p{overflow-wrap:anywhere;white-space:normal;line-height:1.55}
+#ts .toast-brand{width:38px;height:38px;max-width:38px;flex:0 0 38px;object-fit:contain;padding:3px;border-radius:11px}
+#app>*{animation:sh7naRouteIn .18s ease-out both}
+@keyframes sh7naRouteIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.fx,.fx i,#app>*{animation:none!important}.fx.fx-wait:before,.fx.fx-wait:after{animation:none!important}}

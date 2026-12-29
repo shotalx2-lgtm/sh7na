@@ -44,7 +44,7 @@ async function render(){
   const view=VIEWS[page];
   if(!view)return paint(n,head('الصفحة غير موجودة')+`<div class="ne"><h3>الرابط غير صحيح</h3>${link('/','العودة للرئيسية')}</div>`);
   document.documentElement.classList.add('sh7na-refreshing');
-  try{if(!['privacy','terms'].includes(page))await catalog(page===''||page==='packages');paint(n,await view(arg,n))}
+  try{if(!['privacy','terms'].includes(page))await catalog(false);paint(n,await view(arg,n))}
   catch(e){if(e.code==='UNAUTHORIZED'){sessionStorage.setItem('sh7na.next',location.pathname);go('/login',true)}else paint(n,head(TITLES[page]||'')+problem(e instanceof ApiError?e.message:'تعذر تحميل الصفحة.'))}
   finally{if(n===NAV)document.documentElement.classList.remove('sh7na-refreshing')}
 }
