@@ -26,7 +26,7 @@ const hook = (ev, sign = true) => {
 
 let alice, bob, boss, products, order;
 const create = (who, pid = '5123456789', p = products[0].id, key = crypto.randomUUID(), extra = {}) =>
-  call('/api/orders', { token: who.access_token, body: { product_id: p, player_id: pid, idempotency_key: key, ...extra } });
+  call('/api/orders', { token: who.access_token, body: { product_id: p, player_id: pid, player_name: 'Player Test', idempotency_key: key, ...extra } });
 const act = (no, action, who = boss, note) => call('/api/admin/order', { token: who.access_token, body: { order_no: no, action, note } });
 const get = async no => (await call('/api/order?order_no=' + no, { token: alice.access_token })).data;
 
@@ -138,7 +138,7 @@ test('4-7 إنشاء الطلب وحفظ Player ID ومنع تعديل السع�
   const r = await create(alice, '5123456789', products[2].id, key, { price: 1, uc: 999999, payment_status: 'paid' });
   assert.equal(r.status, 200); order = r.data;
   assert.equal(order.price, 250); assert.equal(order.uc, 325); assert.equal(order.payment_status, 'pending');
-  assert.equal(order.player_id, '5123456789'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
+  assert.equal(order.player_id, '5123456789'); assert.equal(order.player_name, 'Player Test'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
   const again = await create(alice, '5123456789', products[2].id, key);
   assert.equal(again.data.order_no, order.order_no, 'الضغط المكرر لا ينشئ طلبًا ثانيًا');
   assert.equal((await create(alice, '12ab')).data.error, 'BAD_PLAYER_ID');

@@ -11,6 +11,7 @@ const ERRORS = {
   NOT_FOUND: [404, 'العنصر غير موجود.'],
   BAD_INPUT: [400, 'البيانات المدخلة غير صحيحة.'],
   BAD_PLAYER_ID: [400, 'الـ Player ID يتكون من 8 إلى 12 رقمًا.'],
+  BAD_PLAYER_NAME: [400, 'اسم حساب PUBG مطلوب، ويجب أن يكون من حرفين إلى 40 حرفًا.'],
   BAD_PHONE: [400, 'رقم المحفظة يجب أن يكون رقمًا مصريًا صحيحًا من 11 رقمًا.'],
   BAD_REF: [400, 'مرجع التحويل من 6 إلى 30 حرفًا أو رقمًا بدون مسافات.'],
   BAD_MESSAGE: [400, 'اكتب وصف المشكلة (5 أحرف على الأقل).'],
@@ -39,6 +40,7 @@ const ERRORS = {
   GATEWAY_TEST_REQUIRED: [403, 'الدفع الحقيقي متوقف حتى اكتمال الاختبار وموافقة إدارة المتجر.'],
   GATEWAY_CONFIG_ERROR: [503, 'إعدادات البوابة غير مكتملة. تواصل مع إدارة المتجر.'],
   GATEWAY_ERROR: [502, 'تعذر الاتصال ببوابة الدفع. حاول لاحقًا.'],
+  GATEWAY_VALIDATION_ERROR: [422, 'بوابة الدفع رفضت بيانات العملية. راجع المبلغ ورقم المحفظة وطريقة الدفع، ثم حاول مرة أخرى.'],
   TOO_LARGE: [413, 'الملف أكبر من المسموح.'],
   DB_ERROR: [500, 'حدث خطأ. حاول مرة أخرى.'],
 };
@@ -458,7 +460,7 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           return latest;
         },
         'POST orders': async () => {
-          const order = await sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'idempotency_key']) });
+          const order = await sb.rpc('api_create_order', { user: uid, ...pick(body, ['product_id', 'player_id', 'player_name', 'idempotency_key']) });
           await pushUsers([uid], 'created', {
             title: 'تم استلام طلبك', body: 'تم إنشاء الطلب ' + order.order_no + ' وهو الآن في انتظار الدفع.',
             url: '/result/' + encodeURIComponent(order.order_no), tag: 'order-' + order.order_no + '-created', type: 'created', sent_at: Date.now(), ttl: 90,
@@ -493,9 +495,10 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
               webhookUrl: siteUrl() + '/api/webhooks/sha7nawy',
             });
           } catch (e) {
-            console.error('gateway create failed', e.code || e.message);
+            console.error('gateway create failed', e.code || e.message, e.validationFields || []);
             if (e.message === 'GATEWAY_AMOUNT_LIMIT') fail('GATEWAY_AMOUNT_LIMIT');
             if (e.message === 'GATEWAY_CONFIG_ERROR') fail('GATEWAY_CONFIG_ERROR');
+            if (e.message === 'GATEWAY_VALIDATION_ERROR') fail('GATEWAY_VALIDATION_ERROR');
             fail('GATEWAY_ERROR');
           }
           if (!made || !made.transactionRef) fail('GATEWAY_ERROR');
