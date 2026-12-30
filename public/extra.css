@@ -452,3 +452,16 @@ body{font-family:"Cairo","Tajawal",system-ui,sans-serif}
   .carry1st-order b{font-size:19px}
   .carry1st-example-price b{font-size:14px}
 }
+
+
+/* Full payment journey — isolated local simulation only */
+.demo-invoice{max-width:620px;margin:14px auto;padding:18px}
+.demo-provider-mark{display:flex;align-items:center;gap:8px;margin-bottom:18px;color:var(--tx);font:1000 20px Arial,sans-serif;letter-spacing:.5px}
+.demo-provider-mark small{margin-inline-start:auto;color:var(--mu);font:800 9px Arial,sans-serif;letter-spacing:1px}
+.demo-invoice h2{margin:14px 0 5px;font-size:21px}
+.demo-invoice>p{margin:0 0 15px;color:var(--mu);font-size:13px;line-height:1.8}
+.demo-amount{display:grid;gap:5px;margin:15px 0;padding:17px;border:1px solid #b8a23a55;border-radius:16px;background:linear-gradient(125deg,#b38b1715,#d6b83b08)}
+.demo-amount small{color:var(--mu);font-size:12px}
+.demo-amount b{color:#e6c34c;font:1000 29px Tajawal,sans-serif}
+.demo-sim-note{margin:12px 0;padding:11px 13px;border:1px dashed #d9b63e66;border-radius:12px;background:#d9b63e0c;color:var(--mu);font-size:11px;line-height:1.8}
+.ip-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e8f3ff;color:#155da8;font:1000 12px Arial,sans-serif}
