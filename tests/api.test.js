@@ -119,7 +119,7 @@ test('استعادة الحساب لا تكشف وجود البريد أو ال�
 test('1-3 الصفحة الرئيسية والباقات والأسعار كما في الأصل', async () => {
   assert.equal((await call('/')).status, 200);
   products = (await call('/api/catalog')).data.products;
-  assert.deepEqual(products.map(p => [p.uc, p.price]), [[30,25.99],[60,49.99],[325,241.99],[660,481.99],[1800,1201.99],[3850,2401.99],[8100,4801.99],[16200,9601.99],[24300,14401.99]]);
+  assert.deepEqual(products.map(p => [p.uc, p.price]), [[30,25.49],[60,50.99],[325,250],[660,509.99],[1800,1274.99],[3850,2549.99],[8100,5099.99]]);
 });
 
 test('8-9 تسجيل الدخول وحماية الإدارة', async () => {
@@ -137,7 +137,7 @@ test('4-7 إنشاء الطلب وحفظ Player ID ومنع تعديل السع�
   const key = crypto.randomUUID();
   const r = await create(alice, '5123456789', products[2].id, key, { price: 1, uc: 999999, payment_status: 'paid' });
   assert.equal(r.status, 200); order = r.data;
-  assert.equal(order.price, 241.99); assert.equal(order.uc, 325); assert.equal(order.payment_status, 'pending');
+  assert.equal(order.price, 250); assert.equal(order.uc, 325); assert.equal(order.payment_status, 'pending');
   assert.equal(order.player_id, '5123456789'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
   const again = await create(alice, '5123456789', products[2].id, key);
   assert.equal(again.data.order_no, order.order_no, 'الضغط المكرر لا ينشئ طلبًا ثانيًا');
@@ -168,7 +168,7 @@ test('20 لا يمكن تأكيد الشحن قبل الدفع', async () => {
 });
 
 test('15 التحويل اليدوي: بيانات خاطئة، ثم رفض، ثم تأكيد', async () => {
-  const pay = extra => call('/api/pay/vodafone', { token: alice.access_token, body: { order_no: order.order_no, sender_phone: '01012345678', amount: '241.99', ref: 'ABC123456', ...extra } });
+  const pay = extra => call('/api/pay/vodafone', { token: alice.access_token, body: { order_no: order.order_no, sender_phone: '01012345678', amount: '250.00', ref: 'ABC123456', ...extra } });
   assert.equal((await pay()).data.error, 'METHOD_UNAVAILABLE', 'قبل ضبط المحفظة');
   assert.equal((await call('/api/admin/settings', { token: boss.access_token, body: { key: 'vodafone', value: { enabled: true, wallet: '123', owner: '' } } })).data.error, 'BAD_PHONE');
   assert.equal((await call('/api/admin/settings', { token: boss.access_token, body: { key: 'vodafone', value: { enabled: true, wallet: '01000000000', owner: 'اختبار' } } })).status, 200);
@@ -182,7 +182,7 @@ test('15 التحويل اليدوي: بيانات خاطئة، ثم رفض، ث
   o = (await act(order.order_no, 'confirm_payment')).data;
   assert.equal(o.payment_status, 'paid'); assert.equal(o.shipping_status, 'not_started', 'الدفع ليس شحنًا'); assert.equal(o.status, 'paid');
   const second = (await create(bob)).data;
-  const r = await call('/api/pay/vodafone', { token: bob.access_token, body: { order_no: second.order_no, sender_phone: '01012345678', amount: '25.99', ref: 'abc123456' } });
+  const r = await call('/api/pay/vodafone', { token: bob.access_token, body: { order_no: second.order_no, sender_phone: '01012345678', amount: '25.49', ref: 'abc123456' } });
   assert.equal(r.data.error, 'REF_USED');
 });
 
@@ -207,10 +207,10 @@ test('10-13 عرض الطلب للإدارة وتأكيد الشحن مرة وا
 test('تعديل سعر الباقة لا يغيّر الطلبات القديمة، والإخفاء يمنع الطلب', async () => {
   const save = p => call('/api/admin/products', { token: boss.access_token, body: p });
   await save({ ...products[2], price: 300, active: true });
-  assert.equal((await get(order.order_no)).price, 241.99);
-  await save({ ...products[2], price: 241.99, active: false });
+  assert.equal((await get(order.order_no)).price, 250);
+  await save({ ...products[2], price: 250, active: false });
   assert.equal((await create(alice, '5123456789', products[2].id)).data.error, 'PRODUCT_UNAVAILABLE');
-  await save({ ...products[2], price: 241.99, active: true });
+  await save({ ...products[2], price: 250, active: true });
   assert.equal((await save({ ...products[2], price: -5 })).status, 400);
 });
 
@@ -223,7 +223,7 @@ test('16-17 إشعارات البوابة: توقيع غير صحيح، بيان
   const saved = JSON.parse(q(`select json_build_object('reference',transaction_ref,'gateway_order_id',gateway_order_id) from payments p join orders o on o.id=p.order_id where o.order_no='${o.order_no}';`));
   const ev = { event: 'transaction.completed', eventId: 'delivery-event-0001', data: {
     reference: saved.reference, order_id: saved.gateway_order_id, number: '01012345678',
-    amount: '26.00', currency: 'EGP', method: 'vf_cash', status: 'completed',
+    amount: '25.00', currency: 'EGP', method: 'vf_cash', status: 'completed',
     transaction_id: 'provider-tx-1',
   } };
   assert.equal((await get(o.order_no)).payment_status, 'pending', 'العودة من البوابة ليست دفعًا');
@@ -255,7 +255,7 @@ test('استعلام معلومات العملية هو الذي يؤكد الد
   assert.equal(current.payment_status, 'pending', 'a mismatched provider amount cannot confirm payment');
 
   q(`update payments set last_checked_at=now()-interval '20 seconds' where transaction_ref='${saved.reference}';`);
-  await updateInfo({ amount: 26, currency: 'EGP', method: 'vf_cash', number: '01012345678', order_id: saved.order_id });
+  await updateInfo({ amount: 25, currency: 'EGP', method: 'vf_cash', number: '01012345678', order_id: saved.order_id });
   current = await get(o.order_no);
   assert.equal(current.payment_status, 'paid', 'matching server-side payment info confirms payment');
   assert.equal(current.shipping_status, 'not_started', 'confirmed payment does not auto-ship UC');
@@ -290,7 +290,7 @@ test('فشل الدفع عبر Webhook موثوق ووصول دفع لطلب م�
   const a = await start();
   await hook({ event: 'transaction.rejected', eventId: 'delivery-failed-001', data: {
     reference: a.saved.reference, order_id: a.saved.gateway_order_id, number: '01012345678',
-    amount: '26.00', currency: 'EGP', method: 'vf_cash', status: 'rejected',
+    amount: '25.00', currency: 'EGP', method: 'vf_cash', status: 'rejected',
   } });
   assert.equal((await get(a.order.order_no)).payment_status, 'failed');
 
@@ -298,7 +298,7 @@ test('فشل الدفع عبر Webhook موثوق ووصول دفع لطلب م�
   await call('/api/orders/cancel', { token: alice.access_token, body: { order_no: b.order.order_no } });
   const late = await hook({ event: 'transaction.completed', eventId: 'delivery-paid-late-001', data: {
     reference: b.saved.reference, order_id: b.saved.gateway_order_id, number: '01012345678',
-    amount: '26.00', currency: 'EGP', method: 'vf_cash', status: 'completed',
+    amount: '25.00', currency: 'EGP', method: 'vf_cash', status: 'completed',
   } });
   assert.equal(late.data.result, 'needs_review');
   const after = await get(b.order.order_no);
@@ -309,7 +309,7 @@ test('الدعم والإحصائيات وحذف الحساب', async () => {
   assert.equal((await call('/api/tickets', { token: bob.access_token, body: { order_no: order.order_no, message: 'طلب غيري' } })).status, 404);
   assert.equal((await call('/api/tickets', { token: alice.access_token, body: { order_no: order.order_no, message: 'سؤال عن الطلب' } })).status, 200);
   const s = (await call('/api/admin/stats', { token: boss.access_token })).data;
-  assert.equal(s.completed, 1); assert.equal(s.sales, 293.97);
+  assert.equal(s.completed, 1); assert.equal(s.sales, 300.98);
   assert.equal((await call('/api/account/delete', { token: alice.access_token, body: {} })).data.error, 'OPEN_ORDERS');
   assert.equal((await call('/api/account/delete', { token: bob.access_token, body: {} })).status, 200);
 });
