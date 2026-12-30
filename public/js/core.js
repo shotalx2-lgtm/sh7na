@@ -3,17 +3,17 @@
 const DEMO_MODE = location.hostname.includes('sh7na-demo');
 const DEMO_CATALOG = {
   products: [
-    {id:'demo-60',name:'60 UC',uc:60,price:0,image_url:null},
-    {id:'demo-325',name:'325 UC',uc:325,price:0,image_url:null},
-    {id:'demo-660',name:'660 UC',uc:660,price:0,image_url:null},
-    {id:'demo-1800',name:'1800 UC',uc:1800,price:0,image_url:null},
-    {id:'demo-3850',name:'3850 UC',uc:3850,price:0,image_url:null},
-    {id:'demo-8100',name:'8100 UC',uc:8100,price:0,image_url:null},
-    {id:'demo-16200',name:'16200 UC',uc:16200,price:0,image_url:null},
-    {id:'demo-24300',name:'24300 UC',uc:24300,price:0,image_url:null},
-    {id:'demo-32400',name:'32400 UC',uc:32400,price:0,image_url:null}
+    {id:'demo-60',name:'60 UC',uc:60,price:50,image_url:null},
+    {id:'demo-325',name:'325 UC',uc:325,price:250,image_url:null},
+    {id:'demo-660',name:'660 UC',uc:660,price:500,image_url:null},
+    {id:'demo-1800',name:'1800 UC',uc:1800,price:1250,image_url:null},
+    {id:'demo-3850',name:'3850 UC',uc:3850,price:2500,image_url:null},
+    {id:'demo-8100',name:'8100 UC',uc:8100,price:5000,image_url:null},
+    {id:'demo-16200',name:'16200 UC',uc:16200,price:10000,image_url:null},
+    {id:'demo-24300',name:'24300 UC',uc:24300,price:15000,image_url:null},
+    {id:'demo-32400',name:'32400 UC',uc:32400,price:20000,image_url:null}
   ],
-  methods:{vodafone_cash:false,sha7nawy:false,carry1st:true},
+  methods:{vodafone_cash:true,sha7nawy:true,carry1st:false},
   settings:{
     store:{name:'شحنة',logo_url:'/assets/logo.png'},
     site:{announcement:'هذه نسخة تجريبية للمعاينة فقط. لا توجد عمليات دفع أو شحن حقيقية.'}
@@ -26,7 +26,7 @@ Object.assign(P,{x:'<path d="M6 6l12 12M18 6 6 18"/>',alert:'<circle cx="12" cy=
 const I=(n,z=22,c='currentColor')=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const E=n=>DEMO_MODE?'سعر تجريبي':Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+const E=n=>DEMO_MODE?Number(n).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م (تجريبي)':Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
 const D=d=>d?new Date(d).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'-';
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -178,7 +178,72 @@ function markSessionActivity(){
   persistSession();
 }
 ['pointerdown','keydown','touchstart','click'].forEach(type=>addEventListener(type,markSessionActivity,{passive:true}));
-async function api(path,body){if(DEMO_MODE){if(path==='catalog')return DEMO_CATALOG;throw new ApiError('DEMO_ONLY','هذه نسخة للمعاينة فقط؛ الدفع وإنشاء الطلبات والشحن الحقيقي متوقف.')}const t=await token();let r;
+const DEMO_ORDERS_KEY='sh7na.demo.orders.v1';
+function demoOrders(){return store.get(DEMO_ORDERS_KEY,[]).filter(o=>o&&o.order_no)}
+function demoSaveOrder(o){const all=demoOrders().filter(x=>x.order_no!==o.order_no);all.unshift(o);store.set(DEMO_ORDERS_KEY,all.slice(0,100));return o}
+function demoFindOrder(no){return demoOrders().find(o=>o.order_no===no)}
+function demoUpdateOrder(no,fn){const o=demoFindOrder(no);if(!o)throw new ApiError('NOT_FOUND','رقم الطلب التجريبي غير موجود.');fn(o);return demoSaveOrder(o)}
+function demoEvent(o,field,value){o.history=o.history||[];o.history.push({field,new:value,at:new Date().toISOString()})}
+async function api(path,body){if(DEMO_MODE){
+  const [endpoint,query='']=String(path).split('?');
+  const params=new URLSearchParams(query);
+  if(endpoint==='catalog')return DEMO_CATALOG;
+  if(endpoint==='orders'&&body===undefined)return demoOrders();
+  if(endpoint==='orders'&&body!==undefined){
+    const product=DEMO_CATALOG.products.find(p=>String(p.id)===String(body.product_id));
+    if(!product)throw new ApiError('BAD_PRODUCT','الباقة التجريبية غير موجودة.');
+    const existing=body.idempotency_key&&demoOrders().find(o=>o.idempotency_key===body.idempotency_key);
+    if(existing)return existing;
+    const orderNo='DEMO-'+Date.now().toString().slice(-9)+'-'+Math.random().toString(36).slice(2,5).toUpperCase();
+    const o={order_no:orderNo,idempotency_key:body.idempotency_key||'',product_id:product.id,product_name:product.name,uc:product.uc,price:product.price,player_id:String(body.player_id||''),created_at:new Date().toISOString(),status:'awaiting_payment',payment_status:'pending',shipping_status:'not_started',order_state:'active',payments:[],history:[{field:'created',new:'created',at:new Date().toISOString()}],payment_method:null,customer_note:'طلب تجريبي — لم يتم خصم أي أموال.'};
+    return demoSaveOrder(o);
+  }
+  if(endpoint==='order'&&body===undefined){const o=demoFindOrder(params.get('order_no'));if(!o)throw new ApiError('NOT_FOUND','الطلب التجريبي غير موجود.');return o}
+  if(endpoint==='pay/gateway'&&body){
+    return demoUpdateOrder(body.order_no,o=>{
+      if(o.payment_status==='paid')return;
+      const method=String(body.wallet_method||'');
+      if(!['vf_cash','or_cash','et_cash','instapay'].includes(method))throw new ApiError('BAD_METHOD','اختر وسيلة دفع تجريبية.');
+      o.payment_method='sha7nawy';
+      o.payment_status='pending';
+      o.status='awaiting_payment';
+      o.payments=o.payments||[];
+      o.payments.push({id:'DEMO-PAY-'+Date.now(),method:'sha7nawy',status:'pending',transaction_ref:'DEMO-'+Math.random().toString(36).slice(2,10).toUpperCase(),provider_method:method,sender_phone:String(body.wallet_number||''),amount:o.price,created_at:new Date().toISOString(),provider_message:'هذه عملية محاكاة فقط؛ لا يوجد طلب حقيقي لدى بوابة الدفع.'});
+      demoEvent(o,'payment_status','pending');
+    });
+  }
+  if(endpoint==='demo/payment-confirm'&&body){
+    return demoUpdateOrder(body.order_no,o=>{
+      if(!o.payments?.length)throw new ApiError('NO_PAYMENT','أنشئ عملية الدفع أولًا.');
+      o.payment_status='paid';o.status='paid';o.customer_note='تم تأكيد الدفع في المحاكاة فقط — لم يتم استلام أموال حقيقية.';
+      const p=o.payments[o.payments.length-1];p.status='paid';p.provider_message='نجحت محاكاة تأكيد الدفع. هذا ليس إثبات دفع حقيقي.';
+      demoEvent(o,'payment_status','paid');demoEvent(o,'status','paid');
+    });
+  }
+  if(endpoint==='demo/payment-fail'&&body){
+    return demoUpdateOrder(body.order_no,o=>{
+      o.payment_status='failed';o.status='awaiting_payment';
+      const p=o.payments?.[o.payments.length-1];if(p){p.status='failed';p.provider_message='محاكاة فشل الدفع؛ لم يتم خصم أي مبلغ.'}
+      demoEvent(o,'payment_status','failed');
+    });
+  }
+  if(endpoint==='demo/shipping'&&body){
+    return demoUpdateOrder(body.order_no,o=>{
+      if(o.payment_status!=='paid')throw new ApiError('PAYMENT_REQUIRED','أكد الدفع التجريبي أولًا.');
+      if(body.status==='preparing'){o.status='preparing';o.shipping_status='preparing';demoEvent(o,'shipping_status','preparing')}
+      else if(body.status==='shipped'){o.status='shipped';o.shipping_status='shipped';o.customer_note='اكتملت محاكاة الشحن — لم يتم إرسال UC إلى اللعبة.';demoEvent(o,'shipping_status','shipped')}
+      else throw new ApiError('BAD_STATUS','حالة الشحن غير معروفة.');
+    });
+  }
+  if(endpoint==='orders/cancel'&&body)return demoUpdateOrder(body.order_no,o=>{if(o.payment_status==='paid')throw new ApiError('CANNOT_CANCEL','لا يمكن إلغاء طلب بعد تأكيد الدفع في هذه المحاكاة.');o.status='cancelled';o.order_state='cancelled';demoEvent(o,'status','cancelled')});
+  if(endpoint==='me')return {name:'زائر تجريبي',is_admin:false};
+  if(endpoint==='notifications'||endpoint==='tickets'&&body===undefined)return [];
+  if(endpoint==='tickets'&&body)return {ok:true};
+  if(endpoint==='profile'&&body)return {ok:true};
+  if(endpoint==='notifications/read'||endpoint==='push/config')return {enabled:false};
+  if(endpoint==='push/subscribe'||endpoint==='push/unsubscribe')return {ok:true};
+  throw new ApiError('DEMO_ONLY','هذه الوظيفة غير متاحة في النسخة التجريبية.');
+}const t=await token();let r;
   try{r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'})}
   catch(e){throw new ApiError('OFFLINE','لا يوجد اتصال بالإنترنت. لم يتم تنفيذ العملية.')}
   const d=await r.json().catch(()=>({error:'DB_ERROR',message:'حدث خطأ. حاول مرة أخرى.'}));
