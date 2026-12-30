@@ -1,6 +1,6 @@
 'use strict';
 /* متجر SH7NA – واجهة العميل */
-const S={cat:null,me:null,nl:null,seen:0,pid:'',pkg:null,key:null,pendingPassword:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{})),push:null};
+const S={cat:null,me:null,nl:null,seen:0,pid:DEMO_MODE?store.get('sh7na.demo.pid',''):'',pkg:DEMO_MODE?store.get('sh7na.demo.pkg',null):null,key:null,pendingPassword:null,prefs:Object.assign({th:'dark',snd:true,nt:false,ids:''},store.get('sh7na.prefs',{})),push:null};
 const savePrefs=()=>store.set('sh7na.prefs',S.prefs);
 function theme(t){S.prefs.th=t;const r=document.documentElement;t==='system'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',t);savePrefs()}
 const app=()=>$('#app');
@@ -103,7 +103,7 @@ packages:async()=>head('باقات PUBG UC')+grid()+footer(),
 package:async id=>{const p=product(id);if(!p)return head('تفاصيل الباقة')+problem('هذه الباقة غير متاحة.');
   return head('تفاصيل الباقة','/')+jp(0)+`<div class="cd" style="text-align:center;padding:22px 16px">${ucA(p,1.4)}<div style="font:900 46px Tajawal;margin-top:12px;line-height:1.1">${p.uc}</div><div style="color:var(--mu);font-weight:800">UC · ببجي موبايل</div><p style="margin-top:14px">السعر النهائي</p><div class="yp" style="font-size:30px">${E(p.price)}</div></div><div class="cd">${rows([['الباقة',esc(p.name)],['طريقة الدفع',payLine()],['حالة التنفيذ','بعد تأكيد الدفع']])}</div>${link('/order/'+p.id,'متابعة الشراء')}`},
 order:async id=>{const p=product(id);if(!p)return head('إدخال Player ID')+problem('هذه الباقة غير متاحة.');
-  if(S.pkg!==p.id){S.pkg=p.id;S.key=uuid()}const v=S.pid||S.prefs.ids;S.pid=v;
+  if(S.pkg!==p.id){S.pkg=p.id;S.key=uuid();if(DEMO_MODE)store.set('sh7na.demo.pkg',p.id)}const v=S.pid||S.prefs.ids;S.pid=v;
   return head('بيانات الحساب','/package/'+p.id)+jp(0)+`<div class="cd row">${I('pubg',26,'var(--ic)')}<div><b>${p.uc} UC</b><p>${E(p.price)}</p></div></div><form data-f="pid"><label class="fl2" for="pid">Player ID</label><input id="pid" name="pid" class="big" value="${esc(v)}" placeholder="5123456789" inputmode="numeric" autocomplete="off" minlength="8" maxlength="12" pattern="[0-9]{8,12}" required data-digits><label class="row" style="margin-top:12px"><input type="checkbox" name="save" style="width:auto;margin:0" checked> احفظ الـ ID للمرة القادمة</label><div class="warn">${I('alert',16,'#FFB020')} تأكد من الـ Player ID. الشحن المُرسل لحساب خاطئ لا يمكن نقله.</div>${tip('<b>أين أجد ID اللاعب؟</b><br>افتح اللعبة، اضغط على صورتك الشخصية، ثم انسخ رقم ID الظاهر تحت اسمك.')}<button class="btn g">متابعة للمراجعة</button></form>`},
 review:async()=>{const p=product(S.pkg);if(!p||!S.pid){go('/',true);return null}
   return head('مراجعة الطلب','/order/'+p.id)+jp(0)+`<div class="cd">${rows([['اللعبة','ببجي موبايل'],['الباقة',esc(p.name)],['كمية UC',p.uc+' UC'],['Player ID',esc(S.pid)],['السعر النهائي',`<span class="yp">${E(p.price)}</span>`]])}</div><form data-f="create"><label class="row" style="margin-top:12px"><input type="checkbox" style="width:auto;margin:0" required> أؤكد أن الـ ID صحيح ولا يمكن استرداد شحن أُرسل لحساب خاطئ</label><button class="btn g">تأكيد الطلب والانتقال للدفع</button></form>${link('/order/'+p.id,'تعديل البيانات','btn o')}`},
@@ -293,8 +293,8 @@ async function completePhoneSignup(password){
   toast('أهلًا بك في شحنة','تم تفعيل حسابك برقم الهاتف.',true);
 }
 const FORM={
-  pid:async d=>{S.pid=d.pid;if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
-  create:async()=>{if(!DEMO_MODE)await ensureGuestSession();const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});saveDeviceOrder(o);try{saveDeviceOrder(await api('order?order_no='+encodeURIComponent(o.order_no)))}catch(e){}S.pkg=S.key=null;go('/pay/'+o.order_no,true)},
+  pid:async d=>{S.pid=d.pid;if(DEMO_MODE)store.set('sh7na.demo.pid',d.pid);if(d.save){S.prefs.ids=d.pid;savePrefs()}go('/review')},
+  create:async()=>{if(!DEMO_MODE)await ensureGuestSession();const o=await api('orders',{product_id:S.pkg,player_id:S.pid,idempotency_key:S.key});saveDeviceOrder(o);try{saveDeviceOrder(await api('order?order_no='+encodeURIComponent(o.order_no)))}catch(e){}S.pkg=S.key=null;if(DEMO_MODE){store.set('sh7na.demo.pkg',null);store.set('sh7na.demo.pid',null)}go('/pay/'+o.order_no,true)},
   vodafone:async(d,f)=>{await api('pay/vodafone',{...d,order_no:f.dataset.x});go('/result/'+f.dataset.x,true)},
   gateway:async(d,f)=>{await api('pay/gateway',{order_no:f.dataset.x,wallet_method:d.wallet_method,wallet_number:d.wallet_number});toast('تم إنشاء عملية الدفع','انتقلنا إلى تفاصيل العملية، وحالة الدفع تُحدّث بعد تحقق البوابة.',true);go('/result/'+f.dataset.x,true)},
   'demo-payment-init':async(d,f)=>{if(!DEMO_MODE)throw new ApiError('DEMO_ONLY','هذه العملية متاحة في النسخة التجريبية فقط.');await api('pay/gateway',{order_no:f.dataset.x,wallet_method:d.wallet_method,wallet_number:d.wallet_number});saveDeviceOrder(await api('order?order_no='+encodeURIComponent(f.dataset.x)));go('/demo-payment/'+f.dataset.x,true)},
