@@ -138,7 +138,7 @@ test('4-7 إنشاء الطلب وحفظ Player ID ومنع تعديل السع�
   const r = await create(alice, '5123456789', products[2].id, key, { price: 1, uc: 999999, payment_status: 'paid' });
   assert.equal(r.status, 200); order = r.data;
   assert.equal(order.price, 250); assert.equal(order.uc, 325); assert.equal(order.payment_status, 'pending');
-  assert.equal(order.player_id, '5123456789'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
+  assert.equal(order.player_id, '5123456789'); assert.equal(order.player_name, 'Player Test'); assert.equal(order.status, 'awaiting_payment'); assert.match(order.order_no, /^SH7NA-\d+$/);
   const again = await create(alice, '5123456789', products[2].id, key);
   assert.equal(again.data.order_no, order.order_no, 'الضغط المكرر لا ينشئ طلبًا ثانيًا');
   assert.equal((await create(alice, '12ab')).data.error, 'BAD_PLAYER_ID');
