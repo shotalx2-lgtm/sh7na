@@ -113,6 +113,19 @@ module.exports = {
     if (!ALLOWED_METHODS.has(method)) throw new Error('GATEWAY_METHOD_INVALID');
     if (!PHONE_RE.test(number)) throw new Error('BAD_PHONE');
     if (!order.orderId || !order.webhookUrl) throw new Error('GATEWAY_BAD_INPUT');
+    const payload = {
+      order_id: String(order.orderId),
+      number,
+      amount,
+      method,
+      customer_name: String(order.customerName || 'SH7NA Customer').trim().slice(0, 100) || 'SH7NA Customer',
+      description: String(order.description || 'SH7NA PUBG UC order').slice(0, 250),
+      webhook_url: String(order.webhookUrl),
+      metadata: {
+        order_no: String(order.orderNo || ''),
+        payment_id: String(order.paymentId || ''),
+      },
+    };
 
 
 
