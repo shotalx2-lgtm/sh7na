@@ -51,6 +51,7 @@ async function request(path, { method = 'GET', body, key } = {}) {
         Authorization: key,
         Accept: 'application/json',
         'Content-Type': 'application/json',
+        'X-App-Name': 'SH7NA',
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(15000),
@@ -70,9 +71,12 @@ async function request(path, { method = 'GET', body, key } = {}) {
   const accepted = response.ok && data && envelope.success !== false && !hasErrors;
   if (!accepted) {
     const code = String(envelope && envelope.code || '');
-    const error = new Error('GATEWAY_API_ERROR');
+    const error = new Error(code === 'SH-4010' ? 'GATEWAY_VALIDATION_ERROR' : 'GATEWAY_API_ERROR');
     error.code = code;
     error.httpStatus = response.status;
+    error.validationFields = Array.isArray(envelope && envelope.errors)
+      ? envelope.errors.map(item => ({ field: String(item.field || item.path || '').slice(0, 40), code: String(item.code || '').slice(0, 40) }))
+      : [];
     throw error;
   }
   return { envelope, data };
