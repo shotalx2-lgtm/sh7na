@@ -49,8 +49,8 @@ async function request(path, { method = 'GET', body, key } = {}) {
       method,
       headers: {
         Authorization: key,
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
+        Accept: 'application/json; charset=utf-8',
+        'Content-Type': 'application/json; charset=utf-8',
         'X-App-Name': 'SH7NA',
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -71,12 +71,15 @@ async function request(path, { method = 'GET', body, key } = {}) {
   const accepted = response.ok && data && envelope.success !== false && !hasErrors;
   if (!accepted) {
     const code = String(envelope && envelope.code || '');
+    const rawErrors = envelope && envelope.errors;
+    const validationKeys = rawErrors && typeof rawErrors === 'object'
+      ? Object.keys(rawErrors).slice(0, 12).map(k => String(k).slice(0, 60))
+      : [];
     const error = new Error(code === 'SH-4010' ? 'GATEWAY_VALIDATION_ERROR' : 'GATEWAY_API_ERROR');
     error.code = code;
     error.httpStatus = response.status;
-    error.validationFields = Array.isArray(envelope && envelope.errors)
-      ? envelope.errors.map(item => ({ field: String(item.field || item.path || '').slice(0, 40), code: String(item.code || '').slice(0, 40) }))
-      : [];
+    error.validationKeys = validationKeys;
+    error.providerMessage = String(envelope && envelope.message || '').slice(0, 160);
     throw error;
   }
   return { envelope, data };
@@ -111,14 +114,13 @@ module.exports = {
     if (!PHONE_RE.test(number)) throw new Error('BAD_PHONE');
     if (!order.orderId || !order.webhookUrl) throw new Error('GATEWAY_BAD_INPUT');
 
+    const customerEmail = String(order.customerEmail || '').trim();
     const payload = {
       order_id: String(order.orderId),
       number,
       amount,
       method,
-      customer_name: String(order.customerName || 'SH7NA Customer').slice(0, 100),
-      customer_email: String(order.customerEmail || '').slice(0, 254),
-      customer_phone: number,
+      customer_name: String(order.customerName || 'SH7NA Customer').trim().slice(0, 100) || 'SH7NA Customer',
       description: String(order.description || 'SH7NA PUBG UC order').slice(0, 250),
       webhook_url: String(order.webhookUrl),
       metadata: {
@@ -126,6 +128,10 @@ module.exports = {
         payment_id: String(order.paymentId || ''),
       },
     };
+    // Sha7nawy v2 documents customer_email as optional; omit it when the buyer has no valid email.
+    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail)) {
+      payload.customer_email = customerEmail.slice(0, 254);
+    }
 
     const { envelope, data } = await request('/payment/create', {
       method: 'POST', body: payload, key: e.publicKey,
