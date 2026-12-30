@@ -1,7 +1,11 @@
 -- Store the player's in-game PUBG nickname and round payment amount for Sha7nawy.
 alter table public.orders add column if not exists player_name text;
-alter table public.orders add constraint orders_player_name_length
-  check (player_name is null or length(trim(player_name)) between 2 and 40) not valid;
+do $ begin
+  if not exists (select 1 from pg_constraint where conname='orders_player_name_length' and conrelid='public.orders'::regclass) then
+    alter table public.orders add constraint orders_player_name_length
+      check (player_name is null or length(trim(player_name)) between 2 and 40) not valid;
+  end if;
+end $;
 
 create or replace function public.order_json(o public.orders, full_view boolean) returns jsonb
 language sql stable security definer set search_path = public as $$
