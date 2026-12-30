@@ -26,7 +26,7 @@ const hook = (ev, sign = true) => {
 
 let alice, bob, boss, products, order;
 const create = (who, pid = '5123456789', p = products[0].id, key = crypto.randomUUID(), extra = {}) =>
-  call('/api/orders', { token: who.access_token, body: { product_id: p, player_id: pid, idempotency_key: key, ...extra } });
+  call('/api/orders', { token: who.access_token, body: { product_id: p, player_id: pid, player_name: 'Player Test', idempotency_key: key, ...extra } });
 const act = (no, action, who = boss, note) => call('/api/admin/order', { token: who.access_token, body: { order_no: no, action, note } });
 const get = async no => (await call('/api/order?order_no=' + no, { token: alice.access_token })).data;
 
