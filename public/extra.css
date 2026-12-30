@@ -401,14 +401,14 @@ body{font-family:"Cairo","Tajawal",system-ui,sans-serif}
 .btn,.legacy-auth-submit,.legacy-auth-create,.hero-account-trigger,.sh7na-install-nudge,.lk{font-family:"Tajawal",sans-serif!important}
 
 
-/* Developer credit marquee on the home screen */
-.developer-marquee{position:relative;overflow:hidden;isolation:isolate;margin:10px 0 17px;padding:11px 0;border:1px solid #d8b42a55;border-radius:14px;background:linear-gradient(105deg,#101b35 0%,#172747 48%,#101b35 100%);box-shadow:inset 0 1px 0 #ffffff12,0 8px 22px #00000020}
-.developer-marquee:before,.developer-marquee:after{content:"";position:absolute;top:0;bottom:0;width:34px;z-index:2;pointer-events:none}
+/* Developer credit marquee — larger lettering without changing the bar dimensions */
+.developer-marquee{position:relative;overflow:hidden;isolation:isolate;height:46px;box-sizing:border-box;margin:10px 0 17px;padding:0 12px;border:1px solid #d8b42a55;border-radius:14px;background:linear-gradient(105deg,#101b35 0%,#172747 48%,#101b35 100%);box-shadow:inset 0 1px 0 #ffffff12,0 8px 22px #00000020;display:flex;align-items:center}
+.developer-marquee:before,.developer-marquee:after{content:"";position:absolute;top:0;bottom:0;width:30px;z-index:2;pointer-events:none}
 .developer-marquee:before{right:0;background:linear-gradient(270deg,#14213c,transparent)}
 .developer-marquee:after{left:0;background:linear-gradient(90deg,#14213c,transparent)}
-.developer-marquee-track{display:flex;width:max-content;align-items:center;gap:48px;white-space:nowrap;animation:developerTicker 17s linear infinite;color:#e9edf7;font:700 14px Tajawal,sans-serif}
-.developer-marquee-track span{display:inline-flex;align-items:center;gap:8px;padding:0 18px}
-.developer-marquee-track b{color:#ffd43b;font-weight:900;text-shadow:0 0 13px #ffd43b38}
+.developer-marquee-track{display:flex;width:max-content;align-items:center;gap:42px;white-space:nowrap;will-change:transform;animation:developerTicker 25s linear infinite;color:#e9edf7;font:800 18px Tajawal,sans-serif;line-height:1}
+.developer-marquee-track span{display:inline-flex;align-items:center;gap:8px;padding:0 16px}
+.developer-marquee-track b{color:#ffd43b;font-weight:1000;font-size:clamp(19px,5vw,23px);text-shadow:0 0 13px #ffd43b38;letter-spacing:.3px}
 @keyframes developerTicker{from{transform:translateX(0)}to{transform:translateX(50%)}}
 .developer-marquee:hover .developer-marquee-track{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.developer-marquee-track{animation:none;transform:none;justify-content:center;width:100%}.developer-marquee-track span[aria-hidden="true"]{display:none}}
