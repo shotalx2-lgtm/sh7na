@@ -7,15 +7,29 @@ android {
     namespace = "com.sh7na.pay"
     compileSdk = 35
 
+    signingConfigs {
+        create("sh7naField") {
+            storeFile = file("$projectDir/sh7na-pay-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     defaultConfig {
-        // Use a fresh package id so a failed/older sideloaded build cannot block this install.
+        // Fresh package id avoids conflicts with any earlier sideloaded package.
         applicationId = "com.sh7na.pay.mobile"
         minSdk = 23
-        // Match the Infinix HOT 30's Android 13 API level for the first field rollout.
         targetSdk = 33
         versionCode = 2
         versionName = "1.0.1"
         buildConfigField("String", "API_BASE_URL", "\"https://sh7na.vercel.app\"")
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("sh7naField")
+        }
     }
 
     buildFeatures { buildConfig = true }
