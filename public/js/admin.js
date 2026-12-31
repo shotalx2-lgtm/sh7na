@@ -1,7 +1,7 @@
 'use strict';
 /* لوحة إدارة SH7NA — الصلاحيات تُفرض على الخادم وقاعدة البيانات، لا هنا */
 const app=()=>$('#app');
-const TABS=[['','الإحصائيات'],['orders','الطلبات'],['products','الباقات'],['payments','المدفوعات'],['tickets','الدعم'],['notifications','الإشعارات'],['settings','الإعدادات'],['log','سجل الإدارة']];
+const TABS=[['','الإحصائيات'],['orders','الطلبات'],['products','الباقات'],['payments','المدفوعات'],['sh7na-pay','SH7NA Pay'],['tickets','الدعم'],['notifications','الإشعارات'],['settings','الإعدادات'],['log','سجل الإدارة']];
 const F={q:'',status:''};
 const AR={created:'إنشاء الطلب',payment_status:'حالة الدفع',shipping_status:'حالة الشحن',order_state:'حالة الطلب',active:'نشط',customer:'العميل',gateway:'بوابة الدفع',system:'النظام',
   confirm_payment:'تأكيد دفع',reject_payment:'رفض دفع',start_preparing:'بدء التجهيز',confirm_shipment:'تأكيد الشحن',review:'تعليم للمراجعة',reject:'رفض طلب',cancel:'إلغاء طلب',reactivate:'إعادة تنشيط',mark_refunded:'تسجيل استرداد',save_product:'حفظ باقة',save_setting:'حفظ إعدادات',reply_ticket:'رد دعم',send_notification:'إرسال إشعار'};
@@ -28,6 +28,52 @@ order:async no=>{const o=CUR=await api('admin/order?order_no='+encodeURIComponen
   return`<a class="lk" href="#orders">${I('back',18)}كل الطلبات</a><div class="row sp"><h2 dir="ltr">${o.order_no}</h2>${badge(o.status)}</div><div class="cols"><div><div class="cd">${rows([['العميل',esc(o.customer_email||'حساب محذوف')],['الباقة',esc(o.product_name)],['كمية UC',o.uc],['Player ID',`${esc(o.player_id)} <button class="pill" data-a="copy" data-x="${esc(o.player_id)}">${I('copy',14)}</button>`],['اسم حساب PUBG',esc(o.player_name||'-')],['المبلغ',E(o.price)],['العملة',o.currency],['طريقة الدفع',METHOD[o.payment_method]||'-'],['حالة الدفع',PAY[o.payment_status]],['حالة الشحن',SHIP[o.shipping_status]],['تاريخ الطلب',D(o.created_at)],['وقت الدفع',D(o.paid_at)],['وقت الشحن',D(o.shipped_at)],['نفّذ الشحن',esc(o.shipped_by_name||'-')],o.customer_note&&['ملاحظة للعميل',esc(o.customer_note)]])}</div><div class="acts">${acts}</div></div><div><h3 class="sh">المدفوعات</h3>${table(['الطريقة','المرجع','من رقم','المبلغ','الحالة'],o.payments.map(p=>`<tr>${td([(p.provider_method?({vf_cash:'فودافون كاش',or_cash:'أورنج كاش',et_cash:'اتصالات كاش'})[p.provider_method]:METHOD[p.method])||METHOD[p.method]||p.method,esc(p.transaction_ref||'-'),esc(p.sender_phone||'-'),E(p.amount),PAY[p.status]||p.status])}</tr>`))}<h3 class="sh">سجل التغييرات</h3>${table(['الوقت','الحقل','من','إلى','بواسطة','ملاحظة'],o.history.map(h=>`<tr>${td([D(h.at),AR[h.field]||h.field,val(h.field,h.old),val(h.field,h.new),esc(AR[h.actor]||h.actor),esc(h.note||'')])}</tr>`))}</div></div>`},
 products:async()=>{PRODUCTS=await api('admin/products');return`<button class="btn g narrow" data-a="product" data-x="">${I('plus',18)} إضافة باقة</button>`+table(['الترتيب','الاسم','UC','السعر','الحالة',''],PRODUCTS.map(p=>`<tr>${td([p.sort,esc(p.name),p.uc,E(p.price),p.active?'<b style="color:#22C55E">ظاهرة</b>':'<b style="color:#FF5C5C">مخفية</b>',`<button class="pill" data-a="product" data-x="${p.id}">تعديل</button> <button class="pill" data-a="visible" data-x="${p.id}">${p.active?'إخفاء':'تفعيل'}</button>`])}</tr>`))+`<div class="tip">تعديل السعر لا يغيّر الطلبات السابقة، فكل طلب يحتفظ بسعره وقت إنشائه.</div>`},
 payments:async()=>{const d=await api('admin/payments');return`<h3 class="sh">المدفوعات</h3>`+table(['رقم العملية','رقم الطلب','الطريقة','المبلغ','العملة','الحالة','وقت الإنشاء','وقت الدفع','سبب الفشل'],d.payments.map(p=>`<tr>${td([esc(p.transaction_ref||p.id.slice(0,8)),`<button class="pill" data-a="open" data-x="${p.order_no}">${p.order_no}</button>`,(p.provider_method?({vf_cash:'فودافون كاش',or_cash:'أورنج كاش',et_cash:'اتصالات كاش'})[p.provider_method]:METHOD[p.method])||METHOD[p.method]||p.method,Number(p.amount).toFixed(2),p.currency,PAY[p.status]||p.status,D(p.created_at),D(p.paid_at),esc(p.failure_reason||'')])}</tr>`))+`<h3 class="sh">إشعارات البوابة (Webhooks)</h3>`+table(['الوقت','المعرّف','التوقيع','النتيجة','الطلب','البيانات'],d.webhooks.map(w=>`<tr>${td([D(w.created_at),esc(w.event_id||'-'),w.signature_valid?'صحيح':'غير صحيح',w.result,esc(w.order_no||'-'),`<details><summary>عرض</summary><pre dir="ltr">${esc(JSON.stringify(w.payload,null,1))}</pre></details>`])}</tr>`))},
+sh7na-pay:async()=>{
+  const d=await api('admin/sh7na-pay'),s=d.summary||{},w=d.wallet||{};
+  const deviceRows=(d.devices||[]).map(x=>`<tr>${td([
+    esc(x.device_name),D(x.created_at),D(x.last_seen_at),D(x.last_sync_at),
+    x.revoked_at?'<span class="stb">ملغي</span>':'<b style="color:#22C55E">مفعّل</b>',
+    x.revoked_at?'-':`<button class="pill danger" data-a="revoke-device" data-x="${x.id}">إلغاء الربط</button>`
+  ])}</tr>`);
+  const eventLabel={unmatched:'غير مطابق',matched_review:'مطابق ويحتاج مراجعة',ambiguous:'مطابقة غير مؤكدة',duplicate:'مكرر'};
+  const eventRows=(d.events||[]).map(x=>`<tr>${td([
+    D(x.occurred_at),E(x.amount),esc(x.transaction_ref||'-'),esc(x.sender_phone||'-'),
+    esc(x.order_no||'-'),eventLabel[x.match_status]||x.match_status
+  ])}</tr>`);
+  const paymentRows=(d.payments||[]).map(x=>`<tr>${td([
+    D(x.created_at),`<button class="pill" data-a="open" data-x="${x.order_no}">${x.order_no}</button>`,
+    esc(x.player_id),E(x.amount),esc(x.transaction_ref||'-'),PAY[x.status]||x.status
+  ])}</tr>`);
+  return `<div class="stats">
+    <div class="cd"><p>مدفوعات مؤكدة</p><b>${s.confirmed||0}</b></div>
+    <div class="cd"><p>تحويلات قيد المراجعة</p><b>${s.pending||0}</b></div>
+    <div class="cd"><p>إشعارات غير مطابقة</p><b>${s.unmatched_events||0}</b></div>
+    <div class="cd"><p>مطابقات تحتاج مراجعة</p><b>${s.matched_review||0}</b></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="cd">
+      <h3 class="sh">إعداد محفظة فودافون كاش</h3>
+      <form data-f="setting" data-x="vodafone">
+        <label class="fl2">رقم المحفظة<input name="wallet" inputmode="numeric" maxlength="11" class="ltr" value="${esc(w.wallet||'')}" required></label>
+        <label class="fl2">اسم صاحب المحفظة<input name="owner" maxlength="60" value="${esc(w.owner||'')}"></label>
+        <label class="row" style="margin-top:12px"><input type="checkbox" name="enabled" style="width:auto;margin:0" ${w.enabled?'checked':''}> تفعيل فودافون كاش في المتجر</label>
+        <button class="btn g">حفظ إعدادات المحفظة</button>
+      </form>
+    </div>
+    <div class="cd">
+      <h3 class="sh">ربط هاتف المحفظة</h3>
+      <p>الهاتف المخصص يستقبل إشعارات التحويل ويرسل بياناتها عند توفر الإنترنت. آخر مزامنة: <b>${D(d.last_sync_at)}</b></p>
+      <p class="tip">البيانات القادمة من الهاتف لا تؤكد الدفع تلقائيًا. ستظل كل عملية بحاجة إلى مراجعة وصول المبلغ الفعلي للمحفظة.</p>
+      <button class="btn g" data-a="create-device">إنشاء رمز ربط للهاتف</button>
+    </div>
+  </div>
+  <h3 class="sh">الأجهزة المرتبطة</h3>
+  ${table(['اسم الجهاز','تاريخ الربط','آخر ظهور','آخر مزامنة','الحالة',''],deviceRows)}
+  <h3 class="sh">إشعارات التحويل المستلمة من الهاتف</h3>
+  ${table(['وقت التحويل','المبلغ','مرجع العملية','رقم المرسل','الطلب المحتمل','الحالة'],eventRows)}
+  <h3 class="sh">مدفوعات فودافون كاش في شحنة</h3>
+  ${table(['تاريخ التسجيل','رقم الطلب','Player ID','المبلغ','مرجع العميل','حالة الدفع'],paymentRows)}`;
+},
 tickets:async()=>{const l=await api('admin/tickets');return l.length?l.map(t=>`<div class="cd"><div class="row sp"><b>${t.order_no?`<button class="pill" data-a="open" data-x="${t.order_no}">${t.order_no}</button>`:'استفسار عام'}</b><span>${esc(t.email||'')} · ${D(t.created_at)}</span></div><p style="margin-top:8px">${esc(t.message)}</p>${t.reply?`<div class="tip">${esc(t.reply)}</div>`:`<form data-f="reply" data-x="${t.id}"><textarea name="reply" rows="2" required maxlength="2000" aria-label="الرد"></textarea><button class="btn o narrow">إرسال الرد</button></form>`}</div>`).join(''):'<div class="cd" style="text-align:center">لا توجد رسائل.</div>'},
 notifications:async()=>{const d=await api('admin/notifications'),campaigns=d.campaigns||[];
   return`<div class="cd"><h3 class="sh">إرسال إشعار للعملاء</h3><p style="font-size:13px;color:var(--mu);margin-bottom:12px">سيظهر الإشعار داخل مركز الإشعارات لدى كل عميل لديه طلب سابق.</p><form data-f="notification"><label class="fl2">عنوان الإشعار<input name="title" maxlength="80" required placeholder="مثال: عرض جديد من شحنة"></label><label class="fl2">نص الإشعار<textarea name="body" rows="4" maxlength="500" required placeholder="اكتب الرسالة التي ستظهر للعملاء"></textarea></label><input type="hidden" name="request_key" value="${uuid()}"><div class="tip">عدد حسابات العملاء المستهدفة حاليًا: <b>${d.customer_count||0}</b></div><button class="btn g">إرسال الإشعار للجميع</button></form></div><h3 class="sh">سجل الإشعارات المرسلة</h3>`+
@@ -58,6 +104,8 @@ function productForm(p){const d=sheet(`<h2>${p?'تعديل الباقة':'باق
 const busy=async(btn,fn)=>{if(btn?.disabled)return;if(btn)btn.disabled=true;try{await fn()}catch(e){toast('تعذر التنفيذ',e.message)}finally{if(btn)btn.disabled=false}};
 const ACT={reload:()=>render(),copy:x=>copy(x),open:x=>location.hash='order/'+x,act:x=>orderAction(x),
   logout:async()=>{const t=await token();setSession(null);if(t)authCall('logout',undefined,'POST',t).catch(()=>{});loginView()},
+  'create-device':async()=>{const ok=await ask('إنشاء رمز ربط للهاتف؟','سيظهر الرمز مرة واحدة فقط. احتفظ به داخل تطبيق الهاتف ولا ترسله لأي شخص.','إنشاء الرمز');if(ok===null)return;const r=await api('admin/sh7na-pay/device',{device_name:'هاتف محفظة شحنة'});sheet(`<h2>رمز ربط SH7NA Pay</h2><p class="tip">انسخ الرمز الآن؛ لن يظهر مرة أخرى. لا تشاركه مع أحد.</p><input class="ltr" readonly value="${esc(r.token)}"><button class="btn g" data-a="copy" data-x="${esc(r.token)}">نسخ الرمز</button><button class="btn o" data-close>إغلاق</button>`);toast('تم إنشاء رمز الربط','اربط الهاتف بالرمز الآن.',true);render()},
+  'revoke-device':async x=>{const ok=await ask('إلغاء ربط الهاتف؟','سيتوقف هذا الجهاز عن إرسال أي بيانات جديدة.','إلغاء الربط');if(ok===null)return;await api('admin/sh7na-pay/revoke',{device_id:x});toast('تم إلغاء الربط','',true);render()},
   product:x=>productForm(PRODUCTS.find(p=>String(p.id)===x)),
   visible:async x=>{const p=PRODUCTS.find(q=>String(q.id)===x);await api('admin/products',{...p,active:!p.active});render()}};
 const FORM={
