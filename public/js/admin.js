@@ -32,7 +32,7 @@ sh7na-pay:async()=>{
   const d=await api('admin/sh7na-pay'),s=d.summary||{},w=d.wallet||{};
   const deviceRows=(d.devices||[]).map(x=>`<tr>${td([
     esc(x.device_name),D(x.created_at),D(x.last_seen_at),D(x.last_sync_at),
-    x.revoked_at?'<span class="stb">ملغي</span>':'<b style="color:#22C55E">مفعّل</b>',
+    x.revoked_at?'<span class="stb">ملغي</span>':(x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<5*60*1000?'<b style="color:#22C55E">متصل مؤخرًا</b>':'<b>غير متصل</b>'),
     x.revoked_at?'-':`<button class="pill danger" data-a="revoke-device" data-x="${x.id}">إلغاء الربط</button>`
   ])}</tr>`);
   const eventLabel={unmatched:'غير مطابق',matched_review:'مطابق ويحتاج مراجعة',ambiguous:'مطابقة غير مؤكدة',duplicate:'مكرر'};
@@ -62,7 +62,7 @@ sh7na-pay:async()=>{
     </div>
     <div class="cd">
       <h3 class="sh">ربط هاتف المحفظة</h3>
-      <p>الهاتف المخصص يستقبل إشعارات التحويل ويرسل بياناتها عند توفر الإنترنت. آخر مزامنة: <b>${D(d.last_sync_at)}</b></p>
+      <p>بعد تجهيز وتثبيت تطبيق SH7NA Pay على هاتف المحفظة، سيرسل بيانات التحويل عند توفر الإنترنت. آخر مزامنة: <b>${D(d.last_sync_at)}</b></p>
       <p class="tip">البيانات القادمة من الهاتف لا تؤكد الدفع تلقائيًا. ستظل كل عملية بحاجة إلى مراجعة وصول المبلغ الفعلي للمحفظة.</p>
       <button class="btn g" data-a="create-device">إنشاء رمز ربط للهاتف</button>
     </div>
