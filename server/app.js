@@ -24,6 +24,7 @@ const ERRORS = {
   PHONE_EXISTS: [409, 'هذا الرقم مرتبط بحساب بالفعل. جرّب تسجيل الدخول أو استعادة كلمة المرور.'],
   WEAK_PASSWORD: [400, 'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'],
   AUTH_CREATE_FAILED: [502, 'تعذر إنشاء الحساب الآن. حاول لاحقًا.'],
+  PHONE_LOGIN_DISABLED: [503, 'تم إنشاء الحساب، لكن تسجيل الدخول برقم الهاتف متوقف في إعدادات المصادقة. لا تعِد إنشاء الحساب؛ فعّل Phone في مزوّدي تسجيل الدخول ثم سجّل دخولك بنفس الرقم وكلمة المرور.'],
   AUTH_RATE_LIMITED: [429, 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'],
   INVALID_LOGIN: [401, 'رقم الهاتف أو البريد أو كلمة المرور غير صحيحة.'],
   AUTH_RECOVERY_UNAVAILABLE: [503, 'خدمة استعادة الحساب غير متاحة الآن. حاول لاحقًا.'],
@@ -350,6 +351,8 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
           headers: { apikey: sb.anonKey(), 'Content-Type': 'application/json' },
         });
         if (!result.ok) {
+          const providerCode = String(result.data?.code || result.data?.error_code || result.data?.error || '').toLowerCase();
+          if (result.status === 422 && providerCode === 'phone_provider_disabled') fail('PHONE_LOGIN_DISABLED');
           if ([400, 401, 404].includes(result.status)) fail('INVALID_LOGIN');
           if (result.status === 429) fail('AUTH_RATE_LIMITED');
           console.warn('Auth login provider failure', result.status, result.data?.code || result.data?.error_code || 'unknown');
