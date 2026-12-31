@@ -431,11 +431,11 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_SMS = 710
-        private const val BG = Color.rgb(5, 9, 6)
-        private const val CARD = Color.rgb(13, 22, 16)
-        private const val INPUT = Color.rgb(24, 34, 27)
-        private const val LIME = Color.rgb(199, 255, 53)
-        private const val MUTED = Color.rgb(161, 176, 164)
+        private val BG = Color.rgb(5, 9, 6)
+        private val CARD = Color.rgb(13, 22, 16)
+        private val INPUT = Color.rgb(24, 34, 27)
+        private val LIME = Color.rgb(199, 255, 53)
+        private val MUTED = Color.rgb(161, 176, 164)
         private const val WHITE = Color.WHITE
     }
 }
