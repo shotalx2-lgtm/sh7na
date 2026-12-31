@@ -43,6 +43,8 @@ const ERRORS = {
   GATEWAY_ERROR: [502, 'تعذر الاتصال ببوابة الدفع. حاول لاحقًا.'],
   GATEWAY_VALIDATION_ERROR: [422, 'بوابة الدفع رفضت بيانات العملية. راجع المبلغ ورقم المحفظة وطريقة الدفع، ثم حاول مرة أخرى.'],
   TOO_LARGE: [413, 'الملف أكبر من المسموح.'],
+  DEVICE_UNAUTHORIZED: [401, 'رمز ربط الهاتف غير صحيح أو تم إلغاؤه.'],
+  DEVICE_BAD_INPUT: [400, 'بيانات المزامنة غير صحيحة.'],
   DB_ERROR: [500, 'حدث خطأ. حاول مرة أخرى.'],
 };
 const fail = code => { throw new Error(code); };
@@ -433,6 +435,17 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
         return send(res, 200, c);
       }
 
+      if (route === 'POST payment-device/sync') {
+        const bearer = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+        if (!bearer) fail('DEVICE_UNAUTHORIZED');
+        const deviceBody = await readJson(req, 50000);
+        const tokenHash = crypto.createHash('sha256').update(bearer[1]).digest('hex');
+        return send(res, 200, await sb.rpc('api_payment_device_sync', {
+          token_hash: tokenHash,
+          events: Array.isArray(deviceBody.events) ? deviceBody.events : null,
+        }));
+      }
+
       const user = await auth(req);
       const uid = user.id;
       const body = req.method === 'POST' && path !== 'admin/upload' ? await readJson(req) : {};
@@ -541,6 +554,19 @@ function createHandler({ provider = sha7nawy, pushClient = webPush } = {}) {
         },
         'GET admin/products': () => sb.rpc('admin_products', { admin: uid }),
         'POST admin/products': () => sb.rpc('admin_save_product', { admin: uid, product: body }),
+        'GET admin/sh7na-pay': () => sb.rpc('admin_sh7na_pay', { admin: uid }),
+        'POST admin/sh7na-pay/device': async () => {
+          const deviceName = String(body.device_name || 'هاتف محفظة شحنة').trim().slice(0, 80);
+          const token = crypto.randomBytes(32).toString('base64url');
+          const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+          const device = await sb.rpc('admin_register_payment_device', {
+            admin: uid, device_name: deviceName, token_hash: tokenHash,
+          });
+          return { device, token };
+        },
+        'POST admin/sh7na-pay/revoke': () => sb.rpc('admin_revoke_payment_device', {
+          admin: uid, device_id: String(body.device_id || ''),
+        }),
         'GET admin/payments': () => sb.rpc('admin_payments', { admin: uid }),
         'GET admin/settings': async () => ({ settings: await sb.rpc('admin_settings', { admin: uid }), gateway: provider.status(),
           webhookUrl: siteUrl() ? siteUrl() + '/api/webhooks/sha7nawy' : '' }),
