@@ -69,7 +69,7 @@ async function supabase(req, res, u) {
   const p = u.pathname.slice(3), bearer = (req.headers.authorization || '').slice(7);
   if (p.startsWith('/rest/v1/rpc/')) {
     if (bearer !== 'local-service') return json(res, 401, {});
-    const fn = p.split('/').pop(); if (!/^[a-z_]+$/.test(fn)) return json(res, 404, {});
+    const fn = p.split('/').pop(); if (!/^[a-z0-9_]+$/.test(fn)) return json(res, 404, {});
     try { const out = await sql(`set role service_role;\nselect public.${fn}(:'p'::jsonb);`, { p: JSON.stringify(JSON.parse(await body(req)).p) }); return json(res, 200, out ? JSON.parse(out) : null); }
     catch (e) { const m = /ERROR:\s+([^\n]+)/.exec(e.message); return json(res, 400, { message: m ? m[1] : 'error' }); }
   }

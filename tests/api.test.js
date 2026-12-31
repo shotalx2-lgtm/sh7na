@@ -41,7 +41,8 @@ test('مفاتيح المتصفح لا تملك قراءة مباشرة لجدا
     select count(*) from (values
       ('public','notifications'),('public','order_status_history'),('public','orders'),
       ('public','payments'),('public','profiles'),('public','support_tickets'),
-      ('public','products'),('public','store_settings')
+      ('public','products'),('public','store_settings'),
+      ('public','sh7na_pay_devices'),('public','sh7na_pay_events')
     ) as t(schema_name, table_name)
     where has_table_privilege('anon', format('%I.%I', schema_name, table_name), 'SELECT')
        or has_table_privilege('authenticated', format('%I.%I', schema_name, table_name), 'SELECT');
@@ -50,7 +51,7 @@ test('مفاتيح المتصفح لا تملك قراءة مباشرة لجدا
   const policies = q(`
     select count(*) from pg_policies
     where schemaname='public'
-      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings');
+      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings','sh7na_pay_devices','sh7na_pay_events');
   `);
   assert.equal(policies, '0', 'browser-facing table policies are not needed by the server-mediated app');
   const adminSource = fs.readFileSync(path.join(__dirname, '../public/js/admin.js'), 'utf8');
@@ -382,4 +383,52 @@ test('إشعارات Push تعمل من اشتراك الجهاز وتُرسل �
   const remaining = (await call('/__test/push-sent')).data.deliveries;
   assert.equal(remaining.length, 2);
   assert.deepEqual(new Set(remaining.map(x => x.endpoint)), new Set([bEndpoint,cEndpoint]));
+});
+
+
+test('SH7NA Pay: device enrollment, idempotent inbox sync, admin access and revocation', async () => {
+  assert.equal((await call('/api/admin/sh7na-pay')).status, 401);
+  assert.equal((await call('/api/admin/sh7na-pay', { token: alice.access_token })).status, 403);
+
+  const registered = await call('/api/admin/sh7na-pay/device', {
+    token: boss.access_token, body: { device_name: 'هاتف اختبار شحنة' },
+  });
+  assert.equal(registered.status, 200);
+  assert.ok(registered.data.device.id);
+  assert.ok(registered.data.token);
+  assert.equal(registered.data.token.length >= 40, true);
+
+  const event = {
+    external_id: 'sh7na-pay-test-event-001',
+    reference: 'TEST123456',
+    sender_phone: '01012345678',
+    amount: '12.50',
+    occurred_at: new Date().toISOString(),
+  };
+  const sync = await call('/api/payment-device/sync', {
+    token: registered.data.token, body: { events: [event] },
+  });
+  assert.equal(sync.status, 200);
+  assert.equal(sync.data.accepted, 1);
+  assert.equal(sync.data.verified, false);
+
+  const replay = await call('/api/payment-device/sync', {
+    token: registered.data.token, body: { events: [event] },
+  });
+  assert.equal(replay.status, 200);
+  assert.equal(replay.data.duplicates, 1);
+
+  const dashboard = await call('/api/admin/sh7na-pay', { token: boss.access_token });
+  assert.equal(dashboard.status, 200);
+  assert.ok(dashboard.data.devices.some(d => d.id === registered.data.device.id));
+  assert.ok(dashboard.data.events.some(e => e.external_event_id === event.external_id && e.match_status === 'unmatched'));
+
+  const revoked = await call('/api/admin/sh7na-pay/revoke', {
+    token: boss.access_token, body: { device_id: registered.data.device.id },
+  });
+  assert.equal(revoked.status, 200);
+  const afterRevoke = await call('/api/payment-device/sync', {
+    token: registered.data.token, body: { events: [event] },
+  });
+  assert.equal(afterRevoke.status, 401);
 });
