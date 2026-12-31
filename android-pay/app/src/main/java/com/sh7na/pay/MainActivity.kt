@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("sh7na_pay_settings", Context.MODE_PRIVATE) }
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private lateinit var pairCard: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var pairStatus: TextView
     private lateinit var queueText: TextView
@@ -87,7 +88,7 @@ class MainActivity : Activity() {
             .apply { setPadding(0, dp(8), 0, 0) })
         content.addView(statusCard)
 
-        val pairCard = card()
+        pairCard = card()
         pairCard.addView(sectionTitle("1. ربط الهاتف بلوحة شحنة"))
         pairStatus = text("", 13f, MUTED)
         pairCard.addView(pairStatus)
@@ -329,8 +330,7 @@ class MainActivity : Activity() {
             else -> "الهاتف مربوط · الالتقاط التلقائي متوقف"
         }
         pairStatus.text = if (paired) "تم ربط هذا الهاتف بحساب SH7NA Pay." else "أنشئ رمز ربط من لوحة الإدارة ثم الصقه هنا."
-        val views = content.getChildAt(2) as? LinearLayout
-        val pairViews = views?.tag as? PairViews
+        val pairViews = pairCard.tag as? PairViews
         pairViews?.pairButton?.visibility = if (paired) View.GONE else View.VISIBLE
         pairViews?.unpairButton?.visibility = if (paired) View.VISIBLE else View.GONE
         tokenInput.visibility = if (paired) View.GONE else View.VISIBLE
