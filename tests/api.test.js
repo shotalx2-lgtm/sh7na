@@ -41,7 +41,8 @@ test('مفاتيح المتصفح لا تملك قراءة مباشرة لجدا
     select count(*) from (values
       ('public','notifications'),('public','order_status_history'),('public','orders'),
       ('public','payments'),('public','profiles'),('public','support_tickets'),
-      ('public','products'),('public','store_settings')
+      ('public','products'),('public','store_settings'),
+      ('public','sh7na_pay_devices'),('public','sh7na_pay_events')
     ) as t(schema_name, table_name)
     where has_table_privilege('anon', format('%I.%I', schema_name, table_name), 'SELECT')
        or has_table_privilege('authenticated', format('%I.%I', schema_name, table_name), 'SELECT');
