@@ -20,6 +20,8 @@ create table public.sh7na_pay_events (
 );
 create index sh7na_pay_events_created_idx on public.sh7na_pay_events(created_at desc);
 create index sh7na_pay_events_ref_idx on public.sh7na_pay_events(lower(transaction_ref)) where transaction_ref is not null;
+alter table public.sh7na_pay_devices enable row level security;
+alter table public.sh7na_pay_events enable row level security;
 revoke all on public.sh7na_pay_devices, public.sh7na_pay_events from public, anon, authenticated;
 grant all on public.sh7na_pay_devices, public.sh7na_pay_events to service_role;
 
