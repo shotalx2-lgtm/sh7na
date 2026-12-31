@@ -8,11 +8,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.sh7na.pay"
+        // Use a fresh package id so a failed/older sideloaded build cannot block this install.
+        applicationId = "com.sh7na.pay.mobile"
         minSdk = 23
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Match the Infinix HOT 30's Android 13 API level for the first field rollout.
+        targetSdk = 33
+        versionCode = 2
+        versionName = "1.0.1"
         buildConfigField("String", "API_BASE_URL", "\"https://sh7na.vercel.app\"")
     }
 
