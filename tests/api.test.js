@@ -51,7 +51,7 @@ test('مفاتيح المتصفح لا تملك قراءة مباشرة لجدا
   const policies = q(`
     select count(*) from pg_policies
     where schemaname='public'
-      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings');
+      and tablename in ('notifications','order_status_history','orders','payments','profiles','support_tickets','products','store_settings','sh7na_pay_devices','sh7na_pay_events');
   `);
   assert.equal(policies, '0', 'browser-facing table policies are not needed by the server-mediated app');
   const adminSource = fs.readFileSync(path.join(__dirname, '../public/js/admin.js'), 'utf8');
