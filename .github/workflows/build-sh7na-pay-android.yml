@@ -35,6 +35,25 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # The debug build uses this explicit keystore, not AGP's implicit default.
+      # Backdate its certificate for phones with a slightly inaccurate clock.
+      - name: Create SH7NA field signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$GITHUB_WORKSPACE/android-pay/app/sh7na-pay-debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -startdate "2020/01/01 00:00:00" \
+            -dname "CN=SH7NA Pay Field,O=SH7NA,C=EG" \
+            -storetype JKS
+          keytool -list -v \
+            -keystore "$GITHUB_WORKSPACE/android-pay/app/sh7na-pay-debug.keystore" \
+            -storepass android -alias androiddebugkey | grep "Valid from"
+
       - name: Run parser tests and build APK
         run: gradle -p android-pay testDebugUnitTest assembleDebug --no-daemon
 
